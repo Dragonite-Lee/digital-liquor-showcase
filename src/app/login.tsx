@@ -104,7 +104,7 @@ export default function Login() {
         <Text style={styles.title} accessibilityRole="header">
           호가술병
         </Text>
-        {account?.linked ? (
+        {account === null ? null : account.linked ? (
           <>
             <Text style={styles.body}>
               {account.providers.map((p) => NAMES[p]).join(' · ') || '계정'}에 연결돼 있어요

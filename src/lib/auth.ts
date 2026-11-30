@@ -24,8 +24,9 @@ export class AuthCancelled extends Error {
 export async function currentAccount(): Promise<Account> {
   if (!supabase) return { linked: false };
   await accessToken();
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
+  // 화면 표시용이라 저장된 세션으로 바로 읽는다 (getUser는 서버까지 다녀와 화면이 늦게 바뀐다)
+  const { data } = await supabase.auth.getSession();
+  const user = data.session?.user;
   if (!user || user.is_anonymous) return { linked: false };
   const providers = (user.identities ?? [])
     .map((i) => i.provider)
