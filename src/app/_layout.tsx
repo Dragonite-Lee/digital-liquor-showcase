@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Intro } from '@/components/Intro';
 import { refreshCredits } from '@/lib/credits';
+import { startSync } from '@/lib/sync';
 import { accessToken } from '@/lib/supabase';
 import { useCellar } from '@/store';
 import { color, paper } from '@/theme';
@@ -34,7 +35,10 @@ export default function RootLayout() {
   // 첫 촬영 전에 미리 익명 로그인해 두고 남은 테마 크레딧을 받아 온다 (실패해도 앱은 그대로 쓴다)
   useEffect(() => {
     accessToken()
-      .then(() => refreshCredits())
+      .then(() => {
+        refreshCredits();
+        startSync();
+      })
       .catch(() => {});
   }, []);
 

@@ -19,6 +19,7 @@ import {
 } from '@/lib/auth';
 import { CreditSheet } from '@/components/themes/CreditSheet';
 import { refreshCredits, WELCOME_CREDITS } from '@/lib/credits';
+import { syncNow } from '@/lib/sync';
 import { useCellar } from '@/store';
 import { font, paper, space } from '@/theme';
 
@@ -67,6 +68,8 @@ export default function Login() {
       const before = useCellar.getState().credits ?? 0;
       const after = await refreshCredits();
       if (after !== null && after > before) setGift(after - before);
+      // 이 기기의 진열장을 계정에 올리고, 계정에 있던 병을 받아 온다
+      syncNow();
     } catch (e) {
       if (!(e instanceof AuthCancelled)) setError(e instanceof Error ? e.message : String(e));
     } finally {

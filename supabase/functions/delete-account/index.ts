@@ -27,6 +27,7 @@ Deno.serve(async (req) => {
 
   await removeFolder(admin, 'originals', caller.id);
   await removeFolder(admin, 'art', caller.id);
+  await removeFolder(admin, 'cellar', caller.id);
   const { error } = await admin.auth.admin.deleteUser(caller.id);
   if (error) {
     console.error('delete-account', caller.id, error.message);

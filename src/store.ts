@@ -33,6 +33,8 @@ export type Bottle = {
   createdAt: number;
   /** 진열장에서의 자리 번호 (장·단·칸 순서로 0부터) */
   slot?: number;
+  /** 마지막으로 바뀐 시각 (계정 동기화에서 최신본을 고를 때 쓴다) */
+  updatedAt?: number;
 };
 
 type State = {
@@ -54,6 +56,21 @@ type State = {
   putArt: (id: string, theme: ThemeId, files: ArtFiles) => void;
   remove: (id: string) => void;
 
+  // ── 계정 동기화 (lib/sync.ts) ──
+  /** 서버에 올려야 할 병 id */
+  dirty: string[];
+  /** 서버에서 지워야 할 병 id */
+  tombstones: string[];
+  /** 이미 서버 저장소에 올린 이미지 파일명 */
+  uploaded: string[];
+  /** 마지막으로 동기화한 로그인 사용자 id */
+  syncedUser: string | null;
+  /** 로그인한 사용자가 바뀌면 이 기기의 병을 모두 올릴 대상으로 */
+  adoptUser: (userId: string) => void;
+  /** 서버에서 받은 병을 반영한다 (다시 올리지 않는다) */
+  applyRemote: (upserts: Bottle[], removed: string[]) => void;
+  markSynced: (done: { ids: string[]; tombstones: string[]; files: string[] }) => void;
+
   /** 남은 테마 크레딧 (서버가 정본, 여기는 화면용 사본). null = 아직 모름 */
   credits: number | null;
   setCredits: (n: number) => void;
@@ -67,6 +84,38 @@ export const useCellar = create<State>()(
     (set, get) => ({
       bottles: [],
       filter: 'all',
+      dirty: [],
+      tombstones: [],
+      uploaded: [],
+      syncedUser: null,
+      adoptUser: (userId) => {
+        if (get().syncedUser === userId) return;
+        const ids = get().bottles.filter(syncable).map((b) => b.id);
+        set({ syncedUser: userId, dirty: [...new Set([...get().dirty, ...ids])], uploaded: [] });
+      },
+      applyRemote: (upserts, removed) => {
+        const gone = new Set(removed);
+        let bottles = get().bottles.filter((b) => {
+          if (!gone.has(b.id)) return true;
+          dropBottleFiles(b);
+          return false;
+        });
+        for (const r of upserts) {
+          const i = bottles.findIndex((b) => b.id === r.id);
+          if (i >= 0) bottles[i] = r;
+          else bottles = [r, ...bottles];
+        }
+        set({ bottles: dedupeSlots(bottles) });
+      },
+      markSynced: ({ ids, tombstones, files }) => {
+        const doneIds = new Set(ids);
+        const doneTombs = new Set(tombstones);
+        set({
+          dirty: get().dirty.filter((id) => !doneIds.has(id)),
+          tombstones: get().tombstones.filter((id) => !doneTombs.has(id)),
+          uploaded: [...new Set([...get().uploaded, ...files])],
+        });
+      },
       credits: null,
       setCredits: (credits) => set({ credits }),
       onboarded: false,
@@ -77,27 +126,42 @@ export const useCellar = create<State>()(
       removeSamples: () => set({ bottles: get().bottles.filter((b) => !b.id.startsWith('sample-')), filter: 'all' }),
       setFilter: (filter) => set({ filter }),
       add: (bottle) =>
-        set({ bottles: withSlots([bottle, ...get().bottles]), justAdded: bottle.id, filter: 'all' }),
+        set({
+          bottles: withSlots([{ ...bottle, updatedAt: Date.now() }, ...get().bottles]),
+          justAdded: bottle.id,
+          filter: 'all',
+          dirty: dirtied(get().dirty, [bottle.id]),
+        }),
       moveTo: (id, slot) => {
         const bottles = withSlots(get().bottles);
         const moving = bottles.find((b) => b.id === id);
         if (!moving || moving.slot === slot) return;
         const from = moving.slot;
+        const now = Date.now();
+        const swapped = bottles.find((b) => b.slot === slot);
         set({
-          bottles: bottles.map((b) => (b.id === id ? { ...b, slot } : b.slot === slot ? { ...b, slot: from } : b)),
+          bottles: bottles.map((b) =>
+            b.id === id ? { ...b, slot, updatedAt: now } : b.slot === slot ? { ...b, slot: from, updatedAt: now } : b,
+          ),
+          dirty: dirtied(get().dirty, swapped ? [id, swapped.id] : [id]),
         });
       },
       update: (id, patch) =>
-        set({ bottles: get().bottles.map((b) => (b.id === id ? { ...b, ...patch } : b)) }),
+        set({
+          bottles: get().bottles.map((b) => (b.id === id ? { ...b, ...patch, updatedAt: Date.now() } : b)),
+          dirty: dirtied(get().dirty, [id]),
+        }),
       showTheme: (id, theme) =>
         set({
           bottles: get().bottles.map((b) => {
             if (b.id !== id) return b;
             const files = theme ? b.arts?.[theme] : undefined;
+            const now = Date.now();
             return files
-              ? { ...b, art: files.art, artSticker: files.artSticker, theme: theme ?? undefined }
-              : { ...b, art: undefined, artSticker: undefined, theme: undefined };
+              ? { ...b, art: files.art, artSticker: files.artSticker, theme: theme ?? undefined, updatedAt: now }
+              : { ...b, art: undefined, artSticker: undefined, theme: undefined, updatedAt: now };
           }),
+          dirty: dirtied(get().dirty, [id]),
         }),
       putArt: (id, theme, files) =>
         set({
@@ -108,21 +172,29 @@ export const useCellar = create<State>()(
               if (old.art !== files.art) dropImage(old.art);
               if (old.artSticker && old.artSticker !== files.artSticker) dropImage(old.artSticker);
             }
-            return { ...b, arts: { ...b.arts, [theme]: files }, art: files.art, artSticker: files.artSticker, theme };
+            return {
+              ...b,
+              arts: { ...b.arts, [theme]: files },
+              art: files.art,
+              artSticker: files.artSticker,
+              theme,
+              updatedAt: Date.now(),
+            };
           }),
+          dirty: dirtied(get().dirty, [id]),
         }),
       remove: (id) => {
         const target = get().bottles.find((b) => b.id === id);
-        if (target) {
-          dropImage(target.image);
-          if (target.sticker) dropImage(target.sticker);
-          for (const f of artFilesOf(target)) dropImage(f);
-          if (target.photo) dropImage(target.photo);
-        }
+        if (target) dropBottleFiles(target);
         const bottles = get().bottles.filter((b) => b.id !== id);
         const filter = get().filter;
         const stillUsed = filter === 'all' || bottles.some((b) => b.category === filter);
-        set({ bottles, filter: stillUsed ? filter : 'all' });
+        set({
+          bottles,
+          filter: stillUsed ? filter : 'all',
+          dirty: get().dirty.filter((d) => d !== id),
+          tombstones: target && syncable(target) ? [...new Set([...get().tombstones, id])] : get().tombstones,
+        });
       },
     }),
     {
@@ -132,6 +204,10 @@ export const useCellar = create<State>()(
         bottles: state.bottles,
         credits: state.credits,
         onboarded: state.onboarded,
+        dirty: state.dirty,
+        tombstones: state.tombstones,
+        uploaded: state.uploaded,
+        syncedUser: state.syncedUser,
       }),
       merge: (saved, current) => {
         const kept = (saved ?? {}) as Partial<State>;
@@ -154,6 +230,40 @@ export const useCellar = create<State>()(
     },
   ),
 );
+
+/** 계정에 올리는 병인지 (앱에 들어 있는 견본 병은 올리지 않는다) */
+export const syncable = (b: Bottle) => !b.id.startsWith('sample-');
+
+function dirtied(dirty: string[], ids: string[]): string[] {
+  return [...new Set([...dirty, ...ids.filter((id) => !id.startsWith('sample-'))])];
+}
+
+/** 병에 딸린 이미지 파일 전부 (누끼·스티커·원본·테마 그림) */
+export function bottleFiles(b: Bottle): string[] {
+  const files = new Set<string>([b.image, ...artFilesOf(b)]);
+  if (b.sticker) files.add(b.sticker);
+  if (b.photo) files.add(b.photo);
+  return [...files];
+}
+
+function dropBottleFiles(b: Bottle) {
+  for (const f of bottleFiles(b)) dropImage(f);
+}
+
+/** 두 기기의 병을 합치다 자리가 겹치면 나중 병을 빈 자리로 옮긴다 */
+function dedupeSlots(bottles: Bottle[]): Bottle[] {
+  const seen = new Set<number>();
+  const clash: string[] = [];
+  const ordered = [...bottles].sort((a, b) => a.createdAt - b.createdAt);
+  for (const b of ordered) {
+    if (b.slot === undefined) continue;
+    if (seen.has(b.slot)) clash.push(b.id);
+    else seen.add(b.slot);
+  }
+  if (!clash.length) return withSlots(bottles);
+  const moved = new Set(clash);
+  return withSlots(bottles.map((b) => (moved.has(b.id) ? { ...b, slot: undefined } : b)));
+}
 
 /** 병의 테마 그림 파일 전부 (겹치지 않게) */
 function artFilesOf(b: Bottle): string[] {

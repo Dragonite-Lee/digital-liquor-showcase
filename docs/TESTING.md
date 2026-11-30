@@ -58,6 +58,22 @@ npx supabase functions deploy delete-account
 - [ ] Table Editor `credit_events`: welcome +10, spend -1 줄
 - [ ] (선택) `credits.balance`를 0으로 바꾸고 그리기 → 충전 화면
 
+## 진열장 동기화
+
+### 서버에 올리기
+```bash
+npx supabase db push --remote                    # cellar_bottles 표, cellar 저장소
+npx supabase functions deploy delete-account     # 계정 삭제 때 cellar도 지움
+```
+
+### 확인할 것
+- [ ] 로그인한 상태에서 병을 담고 몇 초 뒤 Table Editor `cellar_bottles`에 한 줄, Storage `cellar/{user_id}/`에 이미지
+- [ ] 이름·메모를 고치거나 자리를 옮기면 그 줄의 `updated_at`이 바뀐다
+- [ ] 병을 지우면 그 줄이 `deleted = true`, 이미지가 지워진다
+- [ ] 앱을 지우고 다시 깔아 같은 계정으로 로그인하면 진열장이 돌아온다 (그림 포함)
+- [ ] 로그인 전에 담은 병이 로그인 직후 올라간다
+- [ ] 익명 상태에서는 아무것도 올라가지 않는다
+
 ## 결제 (샌드박스)
 - 폰 설정 → App Store → 맨 아래 **샌드박스 계정**에 테스터 계정 로그인 (안 하면 "Sandbox에서 이 앱 구입을 하도록 인증되지 않았습니다")
 - [x] 충전 화면 가격이 스토어 가격으로 나온다
