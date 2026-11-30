@@ -20,8 +20,8 @@ type Props = {
 
 /**
  * 테마 카드 아래: 고르기만 해서는 그리지 않는다.
- * 견본을 보여 주고 "그리기"를 눌러야 그린다 (변환권 1장). 그린 뒤에는 아무것도 없다 (고른 카드를 다시 누르면 누끼).
- * 변환권이 없을 때 충전 화면을 여는 건 onDraw를 넘긴 쪽이 한다.
+ * 견본을 보여 주고 "그리기"를 눌러야 그린다 (테마 크레딧 1개). 그린 뒤에는 아무것도 없다 (고른 카드를 다시 누르면 누끼).
+ * 테마 크레딧이 없을 때 충전 화면을 여는 건 onDraw를 넘긴 쪽이 한다.
  */
 export function ThemeAction({ theme, drawn, painting, error, limitHit, onDraw }: Props) {
   const credits = useCellar((s) => s.credits);
@@ -35,7 +35,7 @@ export function ThemeAction({ theme, drawn, painting, error, limitHit, onDraw }:
           <Image source={t.preview} style={styles.preview} contentFit="cover" accessibilityLabel={`${t.label} 견본`} />
           <View style={styles.sampleText}>
             <Text style={styles.caption}>
-              이런 느낌으로 그려요 · 변환권 1장{credits !== null ? ` (남은 ${credits}장)` : ''}
+              이런 느낌으로 그려요 · 크레딧 1개{credits !== null ? ` (남은 ${credits}개)` : ''}
             </Text>
             <Pressable
               onPress={onDraw}

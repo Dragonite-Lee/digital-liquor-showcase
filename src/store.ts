@@ -54,7 +54,7 @@ type State = {
   putArt: (id: string, theme: ThemeId, files: ArtFiles) => void;
   remove: (id: string) => void;
 
-  /** 남은 변환권 (서버가 정본, 여기는 화면용 사본). null = 아직 모름 */
+  /** 남은 테마 크레딧 (서버가 정본, 여기는 화면용 사본). null = 아직 모름 */
   credits: number | null;
   setCredits: (n: number) => void;
   /** 처음 실행 때 로그인 화면을 한 번 보여 줬는지 */

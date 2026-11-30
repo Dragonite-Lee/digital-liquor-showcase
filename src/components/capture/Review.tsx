@@ -32,7 +32,7 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
 
   // 고르기만 한다. 이미 고른 카드를 다시 누르면 고르기 취소(누끼).
   const pickTheme = (id: ThemeId) => capture.choose(capture.theme === id ? null : id);
-  // 그리기: 변환권이 없는 게 확실하면 서버에 묻지 않고 충전 화면
+  // 그리기: 테마 크레딧이 없는 게 확실하면 서버에 묻지 않고 충전 화면
   const drawChosen = () => {
     if (!capture.theme) return;
     if (credits === 0) return setSheet(true);

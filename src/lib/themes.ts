@@ -9,7 +9,7 @@ export type Theme = {
   preview: number;
 };
 
-// 테마는 모두 열려 있다. 그림 한 장마다 변환권 1장 (lib/credits.ts).
+// 테마는 모두 열려 있다. 그림 한 장마다 테마 크레딧 1개 (lib/credits.ts).
 
 export const THEMES: Theme[] = [
   {

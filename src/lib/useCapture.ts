@@ -51,7 +51,7 @@ export function useCapture() {
   const [painting, setPainting] = useState<ThemeId | null>(null);
   const [paintError, setPaintError] = useState<string | null>(null);
   const [limitHit, setLimitHit] = useState(false);
-  /** 변환권이 없어 못 그렸다 → 충전 화면 */
+  /** 테마 크레딧이 없어 못 그렸다 → 충전 화면 */
   const [noCredits, setNoCredits] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [saving, setSaving] = useState(false);

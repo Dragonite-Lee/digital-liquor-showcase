@@ -18,8 +18,8 @@ type Props = {
 };
 
 /**
- * 변환권 충전: 남은 장수, (로그인 안 했으면) 로그인하고 10장 받기, 묶음 4개.
- * 변환권이 없는데 "그리기"를 눌렀을 때, 그리고 계정 화면에서 연다.
+ * 테마 크레딧 충전: 남은 개수, (로그인 안 했으면) 로그인하고 10개 받기, 묶음 4개.
+ * 테마 크레딧이 없는데 "그리기"를 눌렀을 때, 그리고 계정 화면에서 연다.
  */
 export function CreditSheet({ visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
@@ -58,15 +58,15 @@ export function CreditSheet({ visible, onClose }: Props) {
         <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
         <View style={styles.grip} />
         <Text style={styles.title} accessibilityRole="header">
-          변환권
+          테마 크레딧
         </Text>
-        <Text style={styles.balance}>남은 변환권 {credits ?? 0}장 · 그림 한 장에 1장</Text>
+        <Text style={styles.balance}>남은 테마 크레딧 {credits ?? 0}개 · 그림 한 장에 1개</Text>
 
         {linked === false && (
           <Pressable onPress={login} accessibilityRole="button" style={({ pressed }) => [styles.welcome, pressed && styles.pressed]}>
             <BrushFrame radius={12} seed={41} />
-            <Text style={styles.welcomeTitle}>로그인하면 변환권 {WELCOME_CREDITS}장을 드려요</Text>
-            <Text style={styles.welcomeBody}>Apple·Google 계정마다 한 번 · 폰을 바꿔도 남은 장수가 이어져요</Text>
+            <Text style={styles.welcomeTitle}>로그인하면 테마 크레딧 {WELCOME_CREDITS}개를 드려요</Text>
+            <Text style={styles.welcomeBody}>Apple·Google 계정마다 한 번 · 폰을 바꿔도 남은 개수가 이어져요</Text>
           </Pressable>
         )}
 
@@ -77,12 +77,12 @@ export function CreditSheet({ visible, onClose }: Props) {
               onPress={() => buy(p)}
               disabled={buying !== null}
               accessibilityRole="button"
-              accessibilityLabel={`${p.credits}회 변환권, ${prices[p.id] ?? p.price}`}
+              accessibilityLabel={`테마 크레딧 ${p.credits}개, ${prices[p.id] ?? p.price}`}
               style={({ pressed }) => [styles.row, i > 0 && styles.rowLine, pressed && styles.pressed]}
             >
               <View style={styles.rowCopy}>
                 <View style={styles.rowHead}>
-                  <Text style={styles.rowTitle}>{p.credits}회 변환권</Text>
+                  <Text style={styles.rowTitle}>테마 크레딧 {p.credits}개</Text>
                   {p.popular && <Text style={styles.badge}>인기</Text>}
                 </View>
                 <Text style={styles.rowNote}>{packNote(p)}</Text>
