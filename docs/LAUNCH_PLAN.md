@@ -105,8 +105,9 @@
   - `kr.dragonite.suljang.credits.10` / `.20` / `.50` / `.100`
 - [ ] App Store Connect → 사용자 및 액세스 → 통합 → **인앱 구입 키**(.p8) 발급 → RevenueCat에 등록
 - [x] RevenueCat 가입, iOS 앱·인앱 구입 키 연결, Apple 서버 알림 URL 등록 (2026-11-30)
-- [ ] RevenueCat 상품 4개 → Offering `default`에 패키지 `credits_10/20/50/100` (엔타이틀먼트 없음)
-- [ ] RevenueCat Webhook: URL `…/functions/v1/revenuecat-webhook`, Authorization 값 = `REVENUECAT_WEBHOOK_AUTH`
+- [x] RevenueCat 상품 4개 → Offering `default`에 패키지 `credits_10/20/50/100` (엔타이틀먼트 없음)
+- [x] RevenueCat Webhook: URL `…/functions/v1/revenuecat-webhook`, Authorization 값 = `REVENUECAT_WEBHOOK_AUTH` (Bearer 없이 값만)
+- [x] **샌드박스 결제 → 웹훅 충전 → 그리기 차감까지 기기 확인 (2026-11-30)**
 - [x] 샌드박스 테스터 계정 (2026-11-30)
 
 **코드 (Claude)**

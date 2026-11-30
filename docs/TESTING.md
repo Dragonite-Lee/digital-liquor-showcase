@@ -58,6 +58,12 @@ npx supabase functions deploy delete-account
 - [ ] Table Editor `credit_events`: welcome +10, spend -1 줄
 - [ ] (선택) `credits.balance`를 0으로 바꾸고 그리기 → 충전 화면
 
+## 결제 (샌드박스)
+- 폰 설정 → App Store → 맨 아래 **샌드박스 계정**에 테스터 계정 로그인 (안 하면 "Sandbox에서 이 앱 구입을 하도록 인증되지 않았습니다")
+- [x] 충전 화면 가격이 스토어 가격으로 나온다
+- [x] 10회 결제 → 몇 초 안에 장수 +10 (RevenueCat 웹훅 → `credit_events` purchase 줄)
+- [ ] 환불 회수: 샌드박스에서는 실제 환불이 없어 RevenueCat 웹훅의 테스트 이벤트로만 확인
+
 ## 로그인 (설정은 README "로그인" 참고)
 
 | 확인 | 정상 |

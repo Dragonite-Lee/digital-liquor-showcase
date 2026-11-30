@@ -127,7 +127,9 @@ export async function buyPack(pack: Pack): Promise<boolean> {
     await Purchases.purchasePackage(pkg);
   } catch (e) {
     if ((e as PurchasesError)?.userCancelled) return false;
-    Alert.alert('결제하지 못했어요', e instanceof Error ? e.message : String(e));
+    // Apple이 주는 문장은 영어라 사용자에게는 한국어 안내만, 원문은 개발 빌드에서만
+    const detail = e instanceof Error ? e.message : String(e);
+    Alert.alert('결제하지 못했어요', `잠시 뒤 다시 시도해 주세요.${__DEV__ ? `\n\n${detail}` : ''}`);
     return false;
   }
 
