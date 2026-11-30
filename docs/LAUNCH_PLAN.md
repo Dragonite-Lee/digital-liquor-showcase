@@ -116,7 +116,7 @@
 - [x] `credits` 함수: 잔액 + 로그인 계정 첫 10장
 - [x] `revenuecat-webhook`: `NON_RENEWING_PURCHASE` → 충전, `CANCELLATION` → 회수, 거래 id로 중복 방지
 - [x] 앱: 테마 잠금 제거, 남은 장수 표시, 변환권 없으면 충전 화면(`CreditSheet`), 계정 화면에 잔액·충전
-- [x] `react-native-purchases` 12.0.0, 앱 사용자 id = Supabase 사용자 id, 구매·스토어 가격 표시
+- [x] `react-native-purchases` 11.0.0 (12.0.0은 iOS 부품 PurchasesHybridCommon 21.0.0이 CocoaPods에 없어 보류), 앱 사용자 id = Supabase 사용자 id, 구매·스토어 가격 표시
 - [x] 구매 후 웹훅이 늦을 때 잔액 다시 받아 오기 (1.5초 간격 10번)
 
 ### 4단계: 작업 큐
