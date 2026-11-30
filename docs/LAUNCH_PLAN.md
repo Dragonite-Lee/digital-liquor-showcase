@@ -99,13 +99,15 @@
 - [ ] 유료 앱 계약 새 버전 동의, 세금 양식(W-8BEN) 활성 확인
 - [x] App Store Small Business Program 신청 (2026-11-24, 승인 메일 대기) — 승인되면 RevenueCat 앱 설정에도 가입일 입력
 - [x] App Store Connect 앱 등록, 가격 5,500원
+- [x] 소모성 상품 4개 생성 (2026-11-30)
 - [ ] 테마 인앱 상품 3개 삭제 (`kr.dragonite.suljang.theme.*`, 제출 전이라 삭제 가능. 같은 ID는 다시 못 씀)
 - [ ] 소모성 인앱 상품 4개 생성 (대한민국, 가족 공유 없음)
   - `kr.dragonite.suljang.credits.10` / `.20` / `.50` / `.100`
 - [ ] App Store Connect → 사용자 및 액세스 → 통합 → **인앱 구입 키**(.p8) 발급 → RevenueCat에 등록
-- [ ] RevenueCat 가입 → 프로젝트·iOS 앱 → 상품 4개 가져오기 → Offering 1개에 패키지 4개 (엔타이틀먼트 없음)
+- [x] RevenueCat 가입, iOS 앱·인앱 구입 키 연결, Apple 서버 알림 URL 등록 (2026-11-30)
+- [ ] RevenueCat 상품 4개 → Offering `default`에 패키지 `credits_10/20/50/100` (엔타이틀먼트 없음)
 - [ ] RevenueCat Webhook: URL `…/functions/v1/revenuecat-webhook`, Authorization 값 = `REVENUECAT_WEBHOOK_AUTH`
-- [ ] 샌드박스 테스터 계정 만들기 (App Store Connect → 사용자 및 액세스 → 샌드박스)
+- [x] 샌드박스 테스터 계정 (2026-11-30)
 
 **코드 (Claude)**
 
@@ -114,8 +116,8 @@
 - [x] `credits` 함수: 잔액 + 로그인 계정 첫 10장
 - [x] `revenuecat-webhook`: `NON_RENEWING_PURCHASE` → 충전, `CANCELLATION` → 회수, 거래 id로 중복 방지
 - [x] 앱: 테마 잠금 제거, 남은 장수 표시, 변환권 없으면 충전 화면(`CreditSheet`), 계정 화면에 잔액·충전
-- [ ] `react-native-purchases` 설치·`configure`·`logIn(Supabase 사용자 id)`, `credits.ts`의 `buyPack`을 실제 구매로, 스토어 현지 가격 표시
-- [ ] 구매 후 웹훅이 늦을 때 잔액 다시 받아 오기 (몇 초 간격 재시도)
+- [x] `react-native-purchases` 12.0.0, 앱 사용자 id = Supabase 사용자 id, 구매·스토어 가격 표시
+- [x] 구매 후 웹훅이 늦을 때 잔액 다시 받아 오기 (1.5초 간격 10번)
 
 ### 4단계: 작업 큐
 

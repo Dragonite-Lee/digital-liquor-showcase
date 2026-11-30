@@ -1,8 +1,9 @@
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
+import Purchases, { type PurchasesError, type PurchasesPackage } from 'react-native-purchases';
 
 import { useCellar } from '@/store';
 
-import { authHeaders } from './supabase';
+import { authHeaders, currentUserId } from './supabase';
 
 const URL = process.env.EXPO_PUBLIC_CLASSIFY_URL?.replace(/classify-bottle$/, 'credits');
 
@@ -11,8 +12,11 @@ const URL = process.env.EXPO_PUBLIC_CLASSIFY_URL?.replace(/classify-bottle$/, 'c
  * - 로그인(Apple·Google)하면 계정마다 한 번 10장 (credits 함수가 지급)
  * - 충전은 소모성 인앱 상품. RevenueCat 웹훅이 서버 잔액을 올린다.
  *
- * 결제는 아직 자리만 있다. RevenueCat(react-native-purchases)을 붙이면 buyPack 안만 바뀐다.
+ * 결제: RevenueCat. 앱 사용자 id = Supabase 사용자 id (웹훅이 그 id로 서버 잔액을 올린다).
  */
+
+/** RevenueCat iOS 공개 키 (앱에 들어가도 되는 키). 비밀 키(sk_)는 절대 넣지 않는다 */
+const RC_IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? 'appl_UrbLtWPwrKGHsaRcIXNXQSSDsPY';
 
 export type Pack = {
   /** App Store Connect 제품 ID (소모성) */
@@ -66,8 +70,72 @@ export async function refreshCredits(): Promise<number | null> {
   }
 }
 
-/** 변환권 묶음을 산다. 성공하면 true */
+export const purchasesEnabled = Platform.OS === 'ios';
+
+/** RevenueCat을 지금 Supabase 사용자로 준비한다. 쓸 수 없으면 false */
+async function ready(): Promise<boolean> {
+  if (!purchasesEnabled) return false;
+  const userId = await currentUserId();
+  if (!userId) return false;
+  if (!(await Purchases.isConfigured())) {
+    Purchases.configure({ apiKey: RC_IOS_KEY, appUserID: userId });
+  } else if ((await Purchases.getAppUserID()) !== userId) {
+    // 다른 계정으로 로그인해 사용자 id가 바뀌었다
+    await Purchases.logIn(userId);
+  }
+  return true;
+}
+
+async function packages(): Promise<Map<string, PurchasesPackage>> {
+  const offerings = await Purchases.getOfferings();
+  const byProduct = new Map<string, PurchasesPackage>();
+  const all = [offerings.current, ...Object.values(offerings.all)];
+  for (const o of all) for (const p of o?.availablePackages ?? []) byProduct.set(p.product.identifier, p);
+  return byProduct;
+}
+
+/** 스토어가 주는 현지 가격 (제품 ID → "3,300원"). 못 받으면 빈 객체 */
+export async function storePrices(): Promise<Record<string, string>> {
+  try {
+    if (!(await ready())) return {};
+    const out: Record<string, string> = {};
+    for (const [id, p] of await packages()) {
+      const { price, currencyCode, priceString } = p.product;
+      out[id] = currencyCode === 'KRW' ? `${Math.round(price).toLocaleString('ko-KR')}원` : priceString;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * 변환권 묶음을 산다. 결제가 끝나면 true (취소면 false).
+ * 장수는 RevenueCat 웹훅이 서버에 올리므로, 몇 초 동안 잔액을 다시 받아 오며 기다린다.
+ */
 export async function buyPack(pack: Pack): Promise<boolean> {
-  Alert.alert('곧 열려요', `결제 연결을 준비하고 있어요. (${pack.id})`);
-  return false;
+  if (!(await ready())) {
+    Alert.alert('결제를 열 수 없어요', '잠시 뒤 다시 시도해 주세요.');
+    return false;
+  }
+  const before = useCellar.getState().credits ?? 0;
+  try {
+    const pkg = (await packages()).get(pack.id);
+    if (!pkg) throw new Error(`상품을 찾지 못했어요 (${pack.id})`);
+    await Purchases.purchasePackage(pkg);
+  } catch (e) {
+    if ((e as PurchasesError)?.userCancelled) return false;
+    Alert.alert('결제하지 못했어요', e instanceof Error ? e.message : String(e));
+    return false;
+  }
+
+  for (let i = 0; i < 10; i++) {
+    const now = await refreshCredits();
+    if (now !== null && now >= before + pack.credits) return true;
+    await wait(1500);
+  }
+  Alert.alert('충전을 반영하는 중이에요', '결제는 완료됐어요. 잠시 뒤 다시 열면 장수가 들어와 있어요.');
+  return true;
 }

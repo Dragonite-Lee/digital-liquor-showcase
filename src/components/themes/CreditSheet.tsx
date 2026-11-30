@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrushFrame } from '@/components/BrushFrame';
 import { currentAccount } from '@/lib/auth';
-import { buyPack, PACKS, type Pack, packNote, WELCOME_CREDITS } from '@/lib/credits';
+import { buyPack, PACKS, type Pack, packNote, storePrices, WELCOME_CREDITS } from '@/lib/credits';
 import { useCellar } from '@/store';
 import { font, paper, space } from '@/theme';
 
@@ -26,9 +26,12 @@ export function CreditSheet({ visible, onClose }: Props) {
   const credits = useCellar((s) => s.credits);
   const [linked, setLinked] = useState<boolean | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
+  // 스토어 현지 가격 (못 받으면 코드에 적힌 가격)
+  const [prices, setPrices] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!visible) return;
+    storePrices().then(setPrices);
     currentAccount()
       .then((a) => setLinked(a.linked))
       .catch(() => setLinked(null));
@@ -74,7 +77,7 @@ export function CreditSheet({ visible, onClose }: Props) {
               onPress={() => buy(p)}
               disabled={buying !== null}
               accessibilityRole="button"
-              accessibilityLabel={`${p.credits}회 변환권, ${p.price}`}
+              accessibilityLabel={`${p.credits}회 변환권, ${prices[p.id] ?? p.price}`}
               style={({ pressed }) => [styles.row, i > 0 && styles.rowLine, pressed && styles.pressed]}
             >
               <View style={styles.rowCopy}>
@@ -84,7 +87,7 @@ export function CreditSheet({ visible, onClose }: Props) {
                 </View>
                 <Text style={styles.rowNote}>{packNote(p)}</Text>
               </View>
-              {buying === p.id ? <ActivityIndicator color={paper.ink} /> : <Text style={styles.price}>{p.price}</Text>}
+              {buying === p.id ? <ActivityIndicator color={paper.ink} /> : <Text style={styles.price}>{prices[p.id] ?? p.price}</Text>}
             </Pressable>
           ))}
         </View>
