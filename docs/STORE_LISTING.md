@@ -16,6 +16,8 @@ App Store Connect에 그대로 붙여 넣는 값. 한국어(기본 언어)만.
 | 지원 URL | https://dragonite-lee.github.io/digital-liquor-showcase/support.html |
 | 마케팅 URL | (비움) |
 
+지원·처리방침 페이지 원본: `gh-pages` 브랜치 (index.html, support.html, privacy.html)
+
 ## 프로모션 텍스트 (170자, 심사 없이 언제든 수정)
 
 마신 술, 아끼는 술을 찍어 진열장에 모아 보세요. 수채화·인상주의·유화·크레용으로 그려 드려요.
@@ -59,7 +61,7 @@ Apple 또는 Google로 로그인하면 폰을 바꿔도 이어서 쓸 수 있고
 
 - 로그인 필요: 아니요 (로그인 없이도 촬영·진열 가능. 로그인은 선택)
 - 데모 계정: 필요 없음
-- 연락처: 이준영 / (지원 이메일) / (전화번호)
+- 연락처: 이준영 / ross991222@gmail.com / 전화번호는 App Store Connect에만 입력 (레포는 공개라 적지 않음)
 - 메모:
 
 ```
