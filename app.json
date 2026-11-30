@@ -16,7 +16,8 @@
         "CFBundleDevelopmentRegion": "ko",
         "CFBundleLocalizations": [
           "ko"
-        ]
+        ],
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
