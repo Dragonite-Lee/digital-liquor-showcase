@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { AppState, Platform } from 'react-native';
 
 import { type Bottle, bottleFiles, syncable, useCellar } from '@/store';
@@ -8,7 +9,8 @@ import { accessToken, supabase } from './supabase';
 /**
  * 진열장 계정 동기화. Apple·Google로 로그인한 사용자만 쓴다 (익명은 기기에만 저장).
  * - 병 정보: cellar_bottles 표 한 줄 = 병 하나 (Bottle 객체를 그대로 jsonb로)
- * - 이미지: cellar 저장소 {user_id}/{파일명}. 파일명은 기기와 서버가 같다.
+ * - 이미지: cellar 저장소 {user_id}/{파일명 확장자만 .webp}. 올릴 때 WebP(품질 80%)로 줄이고,
+ *   받을 때는 기기의 원래 파일명으로 저장한다 (expo-image는 내용으로 형식을 알아본다).
  * - 바뀐 병은 store의 dirty, 지운 병은 tombstones에 쌓였다가 몇 초 뒤 올라간다.
  * - 받을 때는 updatedAt이 더 새로운 쪽을 남긴다.
  */
@@ -19,6 +21,23 @@ const PUSH_DELAY = 2500;
 
 const localFile = (name: string) => new File(Paths.document, DIR, name);
 const contentType = (name: string) => (name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
+/** 서버에 두는 이름: 확장자만 .webp */
+const remoteName = (name: string) => `${name.replace(/\.(png|jpe?g)$/i, '')}.webp`;
+const WEBP_QUALITY = 0.8;
+
+/** WebP로 줄인 바이트. 실패하면 null (원본을 올린다) */
+async function webpBytes(file: File): Promise<ArrayBuffer | null> {
+  try {
+    const image = await ImageManipulator.manipulate(file.uri).renderAsync();
+    const saved = await image.saveAsync({ format: SaveFormat.WEBP, compress: WEBP_QUALITY });
+    const out = new File(saved.uri);
+    const bytes = await out.arrayBuffer();
+    if (out.exists) out.delete();
+    return bytes;
+  } catch {
+    return null;
+  }
+}
 
 async function linkedUserId(): Promise<string | null> {
   if (!supabase || Platform.OS === 'web') return null;
@@ -125,18 +144,34 @@ async function downloadMissing(uid: string, files: string[]): Promise<boolean> {
   if (!missing.length) return true;
   const dir = new Directory(Paths.document, DIR);
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  const { data, error } = await supabase!.storage
-    .from(BUCKET)
-    .createSignedUrls(
-      missing.map((f) => `${uid}/${f}`),
+  const bucket = supabase!.storage.from(BUCKET);
+  // WebP로 올린 파일을 먼저 찾고, 없으면 원래 이름(압축 전에 올린 파일)으로
+  const first = await bucket.createSignedUrls(
+    missing.map((f) => `${uid}/${remoteName(f)}`),
+    600,
+  );
+  if (first.error || !first.data) return false;
+  const urls = new Map<string, string>();
+  const retry: string[] = [];
+  missing.forEach((f, i) => {
+    const item = first.data[i];
+    if (item?.signedUrl && !item.error) urls.set(f, item.signedUrl);
+    else retry.push(f);
+  });
+  if (retry.length) {
+    const second = await bucket.createSignedUrls(
+      retry.map((f) => `${uid}/${f}`),
       600,
     );
-  if (error || !data) return false;
+    retry.forEach((f, i) => {
+      const item = second.data?.[i];
+      if (item?.signedUrl && !item.error) urls.set(f, item.signedUrl);
+    });
+  }
+  if (urls.size < missing.length) return false;
   try {
-    for (const item of data) {
-      if (!item.signedUrl || !item.path) return false;
-      const name = item.path.slice(uid.length + 1);
-      await File.downloadFileAsync(item.signedUrl, localFile(name), { idempotent: true });
+    for (const [name, url] of urls) {
+      await File.downloadFileAsync(url, localFile(name), { idempotent: true });
     }
     return true;
   } catch (e) {
@@ -176,9 +211,14 @@ async function push(uid: string) {
         if (sent.has(name)) continue;
         const file = localFile(name);
         if (!file.exists) continue;
-        const { error } = await client.storage
-          .from(BUCKET)
-          .upload(`${uid}/${name}`, await file.arrayBuffer(), { contentType: contentType(name), upsert: true });
+        const webp = await webpBytes(file);
+        const { error } = webp
+          ? await client.storage
+              .from(BUCKET)
+              .upload(`${uid}/${remoteName(name)}`, webp, { contentType: 'image/webp', upsert: true })
+          : await client.storage
+              .from(BUCKET)
+              .upload(`${uid}/${name}`, await file.arrayBuffer(), { contentType: contentType(name), upsert: true });
         if (error) throw error;
         sent.add(name);
         files.push(name);
