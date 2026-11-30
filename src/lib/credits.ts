@@ -30,7 +30,7 @@ export const PACKS: Pack[] = [
   { id: 'kr.dragonite.suljang.credits.10', credits: 10, price: '2,200원', won: 2200 },
   { id: 'kr.dragonite.suljang.credits.20', credits: 20, price: '3,300원', won: 3300, popular: true },
   { id: 'kr.dragonite.suljang.credits.50', credits: 50, price: '7,700원', won: 7700 },
-  { id: 'kr.dragonite.suljang.credits.100', credits: 100, price: '14,000원', won: 14000 },
+  { id: 'kr.dragonite.suljang.credits.100', credits: 100, price: '15,000원', won: 15000 },
 ];
 
 /** "1회당 195원 · 약 11% 할인" */
