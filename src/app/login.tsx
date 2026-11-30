@@ -12,6 +12,7 @@ import {
   appleAvailable,
   currentAccount,
   deleteAccount,
+  signOut,
   type Provider,
   signInWithApple,
   signInWithGoogle,
@@ -34,7 +35,7 @@ export default function Login() {
   const markOnboarded = useCellar((s) => s.markOnboarded);
   const [apple, setApple] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
-  const [busy, setBusy] = useState<Provider | 'delete' | null>(null);
+  const [busy, setBusy] = useState<Provider | 'delete' | 'signout' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const credits = useCellar((s) => s.credits);
   /** 로그인으로 방금 받은 테마 크레딧 */
@@ -72,6 +73,29 @@ export default function Login() {
       setBusy(null);
     }
   };
+
+  const confirmSignOut = () =>
+    Alert.alert('로그아웃할까요?', '이 폰에서는 남은 테마 크레딧이 보이지 않아요. 같은 계정으로 다시 로그인하면 돌아와요. 진열장의 병은 그대로 남아요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '로그아웃',
+        onPress: async () => {
+          setBusy('signout');
+          setError(null);
+          try {
+            await signOut();
+            setAccount({ linked: false });
+            setGift(0);
+            useCellar.getState().setCredits(0);
+            refreshCredits();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+          } finally {
+            setBusy(null);
+          }
+        },
+      },
+    ]);
 
   const confirmDelete = () =>
     Alert.alert('계정을 삭제할까요?', '연결된 계정과 서버에 있는 기록·구매 정보가 지워져요. 되돌릴 수 없어요.', [
@@ -137,9 +161,14 @@ export default function Login() {
             <Pressable onPress={close} accessibilityRole="button" style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
               <Text style={styles.primaryLabel}>확인</Text>
             </Pressable>
-            <Pressable onPress={confirmDelete} disabled={busy !== null} accessibilityRole="button" hitSlop={10}>
-              {busy === 'delete' ? <ActivityIndicator color={paper.inkSoft} /> : <Text style={styles.delete}>계정 삭제</Text>}
-            </Pressable>
+            <View style={styles.footerLinks}>
+              <Pressable onPress={confirmSignOut} disabled={busy !== null} accessibilityRole="button" hitSlop={10}>
+                {busy === 'signout' ? <ActivityIndicator color={paper.inkSoft} /> : <Text style={styles.delete}>로그아웃</Text>}
+              </Pressable>
+              <Pressable onPress={confirmDelete} disabled={busy !== null} accessibilityRole="button" hitSlop={10}>
+                {busy === 'delete' ? <ActivityIndicator color={paper.inkSoft} /> : <Text style={styles.delete}>계정 삭제</Text>}
+              </Pressable>
+            </View>
           </>
         ) : (
           <>
@@ -212,6 +241,7 @@ const styles = StyleSheet.create({
   later: { alignSelf: 'center', paddingVertical: space.xs },
   laterLabel: { fontFamily: font.hand, fontSize: 18, color: paper.inkSoft },
   delete: { alignSelf: 'center', fontSize: 14, color: paper.inkSoft, textDecorationLine: 'underline' },
+  footerLinks: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
   error: { textAlign: 'center', fontSize: 13, color: '#9A3B2E' },
   pressed: { opacity: 0.6 },
   dim: { opacity: 0.5 },

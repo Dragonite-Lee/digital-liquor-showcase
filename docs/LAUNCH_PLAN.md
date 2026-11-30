@@ -107,6 +107,7 @@
 - [x] RevenueCat 가입, iOS 앱·인앱 구입 키 연결, Apple 서버 알림 URL 등록 (2026-11-30)
 - [x] RevenueCat 상품 4개 → Offering `default`에 패키지 `credits_10/20/50/100` (엔타이틀먼트 없음)
 - [x] RevenueCat Webhook: URL `…/functions/v1/revenuecat-webhook`, Authorization 값 = `REVENUECAT_WEBHOOK_AUTH` (Bearer 없이 값만)
+- [x] 로그아웃(이 폰만, 서버 크레딧 유지) · 계정 삭제
 - [x] **샌드박스 결제 → 웹훅 충전 → 그리기 차감까지 기기 확인 (2026-11-30)**
 - [x] 샌드박스 테스터 계정 (2026-11-30)
 

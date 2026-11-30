@@ -109,6 +109,16 @@ export async function signInWithGoogle(): Promise<void> {
   if ((await browserFlow(signIn.data.url)) !== 'ok') throw new Error('Google 로그인에 실패했어요');
 }
 
+/**
+ * 로그아웃: 이 폰에서만 계정 연결을 끊고 새 익명 사용자로 다시 시작한다.
+ * 서버의 계정·테마 크레딧은 그대로 남아, 같은 Apple·Google 계정으로 다시 로그인하면 돌아온다.
+ */
+export async function signOut(): Promise<void> {
+  const client = need();
+  await client.auth.signOut({ scope: 'local' });
+  await accessToken();
+}
+
 /** 계정과 서버 데이터를 지운다. 기기에 담긴 병은 그대로 두고, 새 익명 사용자로 다시 시작한다. */
 export async function deleteAccount(): Promise<void> {
   const client = need();
