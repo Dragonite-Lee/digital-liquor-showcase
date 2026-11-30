@@ -92,6 +92,10 @@ export function CreditSheet({ visible, onClose }: Props) {
           ))}
         </View>
 
+        {linked === false && (
+          <Text style={styles.notice}>로그인하지 않고 충전하면 앱을 지우거나 폰을 바꿀 때 남은 크레딧이 사라져요.</Text>
+        )}
+
         <Pressable onPress={onClose} accessibilityRole="button" hitSlop={10} style={styles.later}>
           <Text style={styles.laterLabel}>다음에</Text>
         </Pressable>
@@ -136,6 +140,7 @@ const styles = StyleSheet.create({
   },
   rowNote: { fontFamily: font.hand, fontSize: 13, color: paper.inkSoft },
   price: { fontFamily: font.hand, fontSize: 19, color: paper.ink },
+  notice: { fontFamily: font.hand, fontSize: 13, color: paper.inkSoft, textAlign: 'center', marginTop: -4 },
   later: { alignSelf: 'center', padding: space.xs },
   laterLabel: { fontFamily: font.hand, fontSize: 16, color: paper.inkSoft },
   pressed: { opacity: 0.55 },
