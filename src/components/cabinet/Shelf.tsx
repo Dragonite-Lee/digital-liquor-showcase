@@ -54,7 +54,7 @@ function Slot({ cell }: { cell: Cell }) {
   );
 }
 
-/** 진열장 한 단: 유리 선반 위 병 3개 + 그 아래 원목 띠에 붙인 놋쇠 명패 */
+/** 진열장 한 단: 유리 선반 위 병 3개 + 그 아래 원목 띠에 붙인 종이 이름표 */
 export const Shelf = memo(function Shelf({ cells, bay, left, width }: { cells: Cell[]; bay: Bay; left: number; width: number }) {
   return (
     <>
@@ -66,7 +66,7 @@ export const Shelf = memo(function Shelf({ cells, bay, left, width }: { cells: C
       <View style={[styles.lip, { left, width, top: bay.lipTop, height: bay.lipH }]} pointerEvents="none">
         {cells.map(({ slot, bottle }) => (
           <View key={slot} style={styles.memoSlot}>
-            {bottle ? <NamePlate name={bottle.name} width={SLOT * 1.12} /> : null}
+            {bottle ? <NamePlate name={bottle.name} width={SLOT * 0.98} /> : null}
           </View>
         ))}
       </View>

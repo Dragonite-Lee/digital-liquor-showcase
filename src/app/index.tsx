@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
@@ -15,6 +14,8 @@ import { font, paper, space } from '@/theme';
 const PAPER = require('../../assets/ui/paper.png');
 const CAMERA = require('../../assets/ui/camera.png');
 const CABINET = require('../../assets/ui/cabinet.png');
+/** 아이콘과 "마이페이지" 글자가 한 장 (113×103, 2배) */
+const MYPAGE = require('../../assets/ui/icon-mypage.png');
 
 /** 앱 이름 (홈 제목) */
 export const APP_TITLE = '호가술병';
@@ -61,15 +62,6 @@ export default function Home() {
           <Text style={styles.title} accessibilityRole="header">
             {APP_TITLE}
           </Text>
-          <Pressable
-            onPress={() => router.push('/login')}
-            accessibilityRole="button"
-            accessibilityLabel="계정"
-            hitSlop={10}
-            style={({ pressed }) => [styles.account, pressed && styles.pressed]}
-          >
-            <Ionicons name="person-circle-outline" size={26} color={paper.ink} />
-          </Pressable>
         </View>
         <FilterChips />
       </View>
@@ -130,7 +122,14 @@ export default function Home() {
           <Image source={CAMERA} style={styles.shutterArt} contentFit="contain" />
         </Pressable>
 
-        <View style={styles.side} />
+        <Pressable
+          onPress={() => router.push('/login')}
+          accessibilityRole="button"
+          accessibilityLabel="마이페이지"
+          style={({ pressed }) => [styles.side, pressed && styles.pressed]}
+        >
+          <Image source={MYPAGE} style={styles.mypageIcon} contentFit="contain" />
+        </Pressable>
       </View>
     </View>
   );
@@ -139,10 +138,10 @@ export default function Home() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: paper.bg },
   head: { alignItems: 'center', justifyContent: 'center', paddingTop: space.m, paddingBottom: space.xs },
-  account: { position: 'absolute', right: space.l, top: space.m - 2 },
   title: { fontFamily: font.hand, fontSize: 18, color: paper.ink },
   empty: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },
-  emptyBody: { fontFamily: font.hand, fontSize: 16, lineHeight: 23, color: paper.ink, textAlign: 'center' },
+  // 피그마: Noto Sans Regular 16 / 줄 160% / 자간 -2%
+  emptyBody: { fontFamily: font.sans, fontSize: 16, lineHeight: 25.6, letterSpacing: -0.32, color: paper.ink, textAlign: 'center' },
   dev: {
     marginTop: space.l,
     paddingHorizontal: 14,
@@ -181,6 +180,7 @@ const styles = StyleSheet.create({
   side: { width: 72, alignItems: 'center' },
   cabinetIcon: { width: 48, height: 48, marginBottom: -4 },
   sideLabel: { fontFamily: font.hand, fontSize: 16, color: paper.ink },
+  mypageIcon: { width: 56.5, height: 51.5 },
   shutter: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center' },
   shutterArt: { width: 72, height: 72 },
   pressed: { opacity: 0.6 },

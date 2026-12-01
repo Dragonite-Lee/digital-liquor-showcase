@@ -31,8 +31,8 @@ export const INNER_LEFT = INNER_L;
 /** 병 높이: 칸 높이의 84% */
 export const BOTTLE = Math.min(...BAYS.map((b) => b.floor - b.top)) * 0.84;
 
-export const GAP = 36; // 이웃한 장 기둥 사이
-export const ENTRY = 36; // 첫 장 앞 벽
+export const GAP = 28; // 이웃한 장 사이 (가장 넓은 곳 기준)
+export const ENTRY = 12; // 첫 장 앞 벽
 export const TAIL = 60;
 export const ROOM_H = IMG_H + 24;
 /** 처음 화면에 들어오게 할 너비: 첫 장 전체 + 다음 장이 조금 */

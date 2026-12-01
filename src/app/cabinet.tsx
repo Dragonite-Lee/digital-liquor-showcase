@@ -114,9 +114,6 @@ export default function Cabinet() {
             </View>
           )}
 
-          {bottles.length === 0 && (
-            <Text style={[styles.hint, { bottom: insets.bottom + space.l }]}>병을 찍어 담으면 선반에 차례로 놓여요.</Text>
-          )}
         </View>
       </GestureDetector>
     </View>

@@ -2,19 +2,19 @@ import { Image } from 'expo-image';
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { font } from '@/theme';
+import { font, paper } from '@/theme';
 
-const BADGE = require('../../../assets/ui/badge.png');
-const RATIO = 270 / 60;
+const PLATE = require('../../../assets/ui/nameplate.png');
+const RATIO = 164 / 46;
 
-/** 선반 원목 띠에 붙은 놋쇠 명패. 병 이름을 새긴다 (메모는 병 상세에서 본다). */
+/** 선반 원목 띠에 붙은 흰 종이 이름표 (피그마 80×21, 손글씨 14 / 자간 -2% / #413836). 메모는 병 상세에서 본다. */
 export const NamePlate = memo(function NamePlate({ name, width }: { name: string; width: number }) {
   const height = width / RATIO;
   return (
     <View style={[styles.plate, { width, height }]}>
-      <Image source={BADGE} style={StyleSheet.absoluteFill} contentFit="fill" />
+      <Image source={PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
       <Text
-        style={[styles.name, { fontSize: Math.max(8, height * 0.65), paddingHorizontal: width * 0.12 }]}
+        style={[styles.name, { fontSize: Math.max(8, height * 0.67), letterSpacing: -0.02 * height * 0.67, paddingHorizontal: width * 0.08 }]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
@@ -26,7 +26,6 @@ export const NamePlate = memo(function NamePlate({ name, width }: { name: string
 });
 
 const styles = StyleSheet.create({
-  plate: { alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 3px rgba(60,30,10,0.3)', borderRadius: 4 },
-  // 피그마: 손글씨 검정
-  name: { fontFamily: font.hand, color: '#000', textAlign: 'center' },
+  plate: { alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: font.hand, color: paper.ink, textAlign: 'center' },
 });

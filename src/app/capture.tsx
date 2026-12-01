@@ -13,7 +13,7 @@ import { useCapture } from '@/lib/useCapture';
 import { color, font, paper, space } from '@/theme';
 
 const SHUTTER = require('../../assets/ui/button-camera.png');
-const ALBUM = require('../../assets/ui/icon-album.png');
+const ALBUM = require('../../assets/ui/icon-plus.png');
 
 // 누끼가 선명하도록 원본은 높은 화질로 받는다 (분류 서버로는 줄여서 보낸다)
 const PHOTO_QUALITY = 0.85;
@@ -96,7 +96,7 @@ export default function Capture() {
       ) : (
         <>
           {close}
-          <View style={[styles.guide, { top: insets.top + 48 }]} pointerEvents="none">
+          <View style={[styles.guide, { top: insets.top + 40 }]} pointerEvents="none">
             <Text style={styles.guideText}>라벨이 보이게 한 병만 촬영해 주세요</Text>
           </View>
 
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: 'rgba(65,56,54,0.6)' },
   working: { fontFamily: font.hand, fontSize: 18, color: paper.cream, marginTop: space.m },
   close: { position: 'absolute', right: 16, zIndex: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  // 피그마 "Guide": 반투명 갈색 띠 위 크림색 손글씨
+  // 피그마 "Guide": #413836 80% 띠(높이 30, 둥글기 6, 좌우 24) 위 Noto Sans Medium 16 / 자간 -2% 크림색
   guide: {
     position: 'absolute',
     alignSelf: 'center',
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(65,56,54,0.8)',
   },
-  guideText: { fontFamily: font.hand, fontSize: 16, color: paper.cream, textAlign: 'center' },
+  guideText: { fontFamily: font.sansMedium, fontSize: 16, letterSpacing: -0.32, color: paper.cream, textAlign: 'center' },
   // 촬영 버튼(80)이 가운데, 앨범(48)이 왼쪽 36에서 같은 높이 중심
   controls: {
     position: 'absolute',

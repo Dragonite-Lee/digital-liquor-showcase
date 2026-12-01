@@ -1,10 +1,14 @@
+import { Image } from 'expo-image';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { categoryLabel } from '@/lib/categories';
 import { usedCategories, useCellar } from '@/store';
 import { font, paper, space } from '@/theme';
 
-/** 모은 술에 있는 종류만 필터로 나온다. 병이 하나도 없으면 숨긴다. */
+const CHIP = require('../../assets/ui/chip.png');
+const CHIP_ON = require('../../assets/ui/chip-on.png');
+
+/** 모은 술에 있는 종류만 필터로 나온다. 병이 하나도 없으면 숨긴다. 피그마: 황동 명패 90×20, 사이 6 */
 export function FilterChips() {
   const bottles = useCellar((s) => s.bottles);
   const filter = useCellar((s) => s.filter);
@@ -33,10 +37,12 @@ export function FilterChips() {
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${chip.label} ${chip.count}병`}
-            style={[styles.chip, on && styles.chipOn]}
+            style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
           >
-            <Text style={[styles.label, on && styles.labelOn]}>{chip.label}</Text>
-            <Text style={[styles.count, on && styles.countOn]}>{chip.count}</Text>
+            <Image source={on ? CHIP_ON : CHIP} style={StyleSheet.absoluteFill} contentFit="fill" />
+            <Text style={[styles.label, !on && styles.labelOff]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {chip.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -46,21 +52,9 @@ export function FilterChips() {
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0 },
-  row: { paddingHorizontal: space.l, gap: space.s, paddingVertical: space.s },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: paper.line,
-    backgroundColor: 'rgba(255,250,242,0.55)',
-  },
-  chipOn: { backgroundColor: paper.ink, borderColor: paper.ink },
-  label: { fontFamily: font.hand, fontSize: 15, color: paper.ink },
-  labelOn: { color: paper.bg },
-  count: { fontSize: 11, color: paper.inkSoft, fontVariant: ['tabular-nums'] },
-  countOn: { color: 'rgba(251,238,224,0.75)' },
+  row: { paddingHorizontal: 16, gap: 6, paddingVertical: space.s },
+  chip: { width: 90, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  label: { fontFamily: font.hand, fontSize: 15, lineHeight: 20, color: paper.ink },
+  labelOff: { opacity: 0.6 },
+  pressed: { opacity: 0.7 },
 });

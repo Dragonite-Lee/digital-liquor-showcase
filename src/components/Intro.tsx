@@ -14,7 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { font, paper } from '@/theme';
 
-const SPLASH = require('../../assets/ui/splash.png');
+const PAPER = require('../../assets/ui/paper.png');
+const ART = require('../../assets/ui/credit-art.png');
 
 export const INTRO_LINES = ['호랑이는 죽어서', '가죽을 남기고', '술은 죽어서', '병을 남긴다'];
 
@@ -96,8 +97,10 @@ export function Intro({ onDone }: { onDone: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={`${INTRO_LINES.join(' ')}. 눌러서 시작하기`}
       >
-        <Image source={SPLASH} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="bottom" />
-        <View style={[styles.words, { top: insets.top + 178 }]}>
+        <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
+        {/* 피그마: 문구 y 170(상태바 62 아래 108), 4줄 256, 그 아래 병 그림 약 270 */}
+        <Image source={ART} style={[styles.art, { top: insets.top + 108 + 256 + 32 }]} contentFit="contain" accessible={false} />
+        <View style={[styles.words, { top: insets.top + 108 }]}>
           {INTRO_LINES.map((line, i) => (
             <BrushLine key={line} text={line} delay={i * (STROKE + PAUSE) + 180} still={still} />
           ))}
@@ -109,8 +112,10 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: paper.bg, zIndex: 100 },
-  words: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 2 },
-  line: { fontFamily: font.hand, fontSize: 40, lineHeight: 52, color: paper.ink, textAlign: 'left' },
+  words: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  art: { position: 'absolute', alignSelf: 'center', width: 270, height: 268 },
+  // 피그마: 손글씨 40 / 줄 160%
+  line: { fontFamily: font.hand, fontSize: 40, lineHeight: 64, color: paper.ink, textAlign: 'left' },
   ghost: { opacity: 0 },
   inked: { flexShrink: 0 },
   clip: { position: 'absolute', top: 0, left: 0, bottom: 0, overflow: 'hidden' },
