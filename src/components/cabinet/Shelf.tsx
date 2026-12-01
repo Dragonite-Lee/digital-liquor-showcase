@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { BottleImage } from '@/components/BottleImage';
 import type { Bottle } from '@/store';
 
-import { BOTTLE, type Cell, SLOT } from './layout';
+import { BOTTLE, type Cell, SLOT, TAG_GAP, TAG_H, TAG_W } from './layout';
 import { useMove } from './MoveContext';
 import { NamePlate } from './NamePlate';
 
@@ -66,7 +66,7 @@ export const Shelf = memo(function Shelf({ cells, bay, left, width }: { cells: C
       <View style={[styles.lip, { left, width, top: bay.lipTop, height: bay.lipH }]} pointerEvents="none">
         {cells.map(({ slot, bottle }) => (
           <View key={slot} style={styles.memoSlot}>
-            {bottle ? <NamePlate name={bottle.name} width={SLOT * 0.98} /> : null}
+            {bottle ? <NamePlate name={bottle.name} width={TAG_W} height={TAG_H} /> : null}
           </View>
         ))}
       </View>
@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(92,58,20,0.7)',
     backgroundColor: 'rgba(255,255,255,0.3)',
   },
-  lip: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
-  memoSlot: { width: SLOT, alignItems: 'center', overflow: 'visible' },
+  // 이름표 세 장은 띠 가운데에 4pt(그림 8px) 간격으로. 빈 칸은 자리만 차지한다
+  lip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: TAG_GAP },
+  memoSlot: { width: TAG_W, height: TAG_H },
 });

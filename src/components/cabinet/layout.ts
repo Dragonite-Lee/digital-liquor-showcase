@@ -28,8 +28,13 @@ export const BAYS = shelf.bays.map((b) => ({
   lipH: s(b.lip[1] - b.lip[0]),
 }));
 export const INNER_LEFT = INNER_L;
-/** 병 높이: 칸 높이의 84% */
-export const BOTTLE = Math.min(...BAYS.map((b) => b.floor - b.top)) * 0.84;
+// 시안(375pt 화면)에서 진열장 1pt ≈ 그림 2px.
+/** 병 높이: 시안 92.68pt = 그림 186px */
+export const BOTTLE = s(186);
+/** 이름표: 시안 80×21pt, 사이 4pt */
+export const TAG_W = s(160);
+export const TAG_H = s(42);
+export const TAG_GAP = s(8);
 
 export const GAP = 28; // 이웃한 장 사이 (가장 넓은 곳 기준)
 export const ENTRY = 12; // 첫 장 앞 벽
