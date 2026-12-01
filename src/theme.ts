@@ -22,6 +22,8 @@ export const paper = {
   accent: '#522213',
   /** 촬영 화면 위 밝은 글씨 */
   cream: '#FEF4E7',
+  /** 할인율 */
+  sale: '#923026',
   inkSoft: '#6E5D52',
   line: 'rgba(58,47,42,0.22)',
   wash: 'rgba(251,238,224,0.86)',
@@ -33,6 +35,10 @@ export const font = {
   pen: 'NanumPenScript_400Regular',
   /** 손글씨 흘림체 — 스플래시 문구, 홈·진열장 제목과 안내 (한글 2,780자 범위라 사용자가 쓴 글에는 쓰지 않는다) */
   hand: 'SongleSongeul',
+  /** 본문·버튼 (피그마 Noto Sans). 한글 11,172자 + 기본 문장부호만 담은 부분 글꼴 */
+  sans: 'NotoSansKR',
+  sansMedium: 'NotoSansKRMedium',
+  sansSemiBold: 'NotoSansKRSemiBold',
 } as const;
 
 export const space = { xs: 4, s: 8, m: 16, l: 24, xl: 40 } as const;

@@ -1,7 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
-import * as AppleAuthentication from 'expo-apple-authentication';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,22 +15,26 @@ import {
   signInWithApple,
   signInWithGoogle,
 } from '@/lib/auth';
+import { CreditCard, CREDIT_ART } from '@/components/account/CreditCard';
+import { SocialButtons } from '@/components/account/SocialButtons';
+import { HandIcon } from '@/components/HandIcon';
 import { CreditSheet } from '@/components/themes/CreditSheet';
-import { refreshCredits, WELCOME_CREDITS } from '@/lib/credits';
+import { refreshCredits } from '@/lib/credits';
 import { syncNow } from '@/lib/sync';
 import { useCellar } from '@/store';
 import { font, paper, space } from '@/theme';
 
 const PAPER = require('../../assets/ui/paper.png');
-const ART = require('../../assets/icon.png');
 const NAMES: Record<Provider, string> = { apple: 'Apple', google: 'Google' };
 
 /**
- * 계정 연결: iOS는 Apple·Google, Android는 Google.
- * 처음 실행 때 한 번 뜨고(나중에 하기 가능), 홈 오른쪽 위 계정 버튼으로 다시 연다.
+ * 마이페이지 겸 로그인: iOS는 Google·Apple, Android는 Google.
+ * - 처음 실행(?welcome=1): 제목·그림·로그인 버튼만 (로그인 없이 이용하기 가능)
+ * - 홈 오른쪽 위 계정 버튼: 마이페이지 (로그인 전/후)
  */
 export default function Login() {
   const insets = useSafeAreaInsets();
+  const { welcome } = useLocalSearchParams<{ welcome?: string }>();
   const markOnboarded = useCellar((s) => s.markOnboarded);
   const [apple, setApple] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
@@ -70,6 +72,8 @@ export default function Login() {
       if (after !== null && after > before) setGift(after - before);
       // 이 기기의 진열장을 계정에 올리고, 계정에 있던 병을 받아 온다
       syncNow();
+      // 처음 실행 화면에서 로그인했으면 바로 홈으로
+      if (welcome) close();
     } catch (e) {
       if (!(e instanceof AuthCancelled)) setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -123,129 +127,121 @@ export default function Login() {
       },
     ]);
 
-  return (
-    <View style={[styles.screen, { paddingTop: insets.top + space.l, paddingBottom: insets.bottom + space.l }]}>
-      <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
+  const header = (
+    <View style={styles.head}>
+      <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="돌아가기" hitSlop={12} style={styles.headSide}>
+        <HandIcon name="back" size={23} />
+      </Pressable>
+      <Text style={styles.headTitle} accessibilityRole="header">
+        마이페이지
+      </Text>
+      <View style={styles.headSide} />
+    </View>
+  );
 
-      <View style={styles.top}>
-        <Text style={styles.title} accessibilityRole="header">
+  const errorText = error ? (
+    <Text style={styles.error} accessibilityLiveRegion="polite">
+      {error}
+    </Text>
+  ) : null;
+
+  // 처음 실행: 제목·그림·로그인 버튼 (피그마 28:1863)
+  if (welcome && !account?.linked) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + space.l }]}>
+        <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Text style={[styles.brand, { marginTop: 108 }]} accessibilityRole="header">
           호가술병
         </Text>
-        {account === null ? null : account.linked ? (
-          <>
-            <Text style={styles.body}>
-              {account.providers.map((p) => NAMES[p]).join(' · ') || '계정'}에 연결돼 있어요
-              {account.email ? `\n${account.email}` : ''}
-            </Text>
-            {gift > 0 && <Text style={styles.gift}>테마 크레딧 {gift}개를 받았어요</Text>}
-          </>
-        ) : (
-          <Text style={styles.body}>
-            계정을 연결해 두면{'\n'}폰을 바꿔도 이어서 쓸 수 있어요{'\n'}
-            <Text style={styles.gift}>로그인하면 테마 크레딧 {WELCOME_CREDITS}개를 드려요</Text>
-          </Text>
-        )}
+        <Image source={CREDIT_ART} style={styles.welcomeArt} contentFit="contain" accessible={false} />
+        <View style={styles.bottom}>
+          <SocialButtons apple={apple} busy={busy} onPress={run} />
+          <Pressable onPress={close} accessibilityRole="button" hitSlop={12}>
+            <Text style={styles.quiet}>로그인 없이 이용하기</Text>
+          </Pressable>
+          {errorText}
+        </View>
       </View>
+    );
+  }
 
-      <Image source={ART} style={styles.art} contentFit="contain" accessible={false} />
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + space.l }]}>
+      <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
+      {header}
 
-      <View style={styles.actions}>
-        {account === null ? (
-          <ActivityIndicator color={paper.ink} />
-        ) : account.linked ? (
-          <>
+      {account === null ? (
+        <ActivityIndicator color={paper.ink} style={{ marginTop: 120 }} />
+      ) : account.linked ? (
+        // 로그인됨 (피그마 28:1925)
+        <>
+          <View style={styles.message}>
+            <Text style={styles.lead}>
+              {account.providers.map((p) => NAMES[p]).join(' · ') || '계정'} 계정으로 이용 중입니다
+            </Text>
+            {gift > 0 && <Text style={styles.sub}>테마 크레딧 {gift}회를 받았어요</Text>}
+          </View>
+          <CreditCard count={credits} onCharge={() => setSheet(true)} />
+          <View style={styles.bottom}>
             <Pressable
-              onPress={() => setSheet(true)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.google, pressed && styles.pressed]}
-            >
-              <Text style={styles.creditsLabel}>남은 테마 크레딧 {credits ?? 0}개 · 충전하기</Text>
-            </Pressable>
-            <Pressable onPress={close} accessibilityRole="button" style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
-              <Text style={styles.primaryLabel}>확인</Text>
-            </Pressable>
-            <View style={styles.footerLinks}>
-              <Pressable onPress={confirmSignOut} disabled={busy !== null} accessibilityRole="button" hitSlop={10}>
-                {busy === 'signout' ? <ActivityIndicator color={paper.inkSoft} /> : <Text style={styles.delete}>로그아웃</Text>}
-              </Pressable>
-              <Pressable onPress={confirmDelete} disabled={busy !== null} accessibilityRole="button" hitSlop={10}>
-                {busy === 'delete' ? <ActivityIndicator color={paper.inkSoft} /> : <Text style={styles.delete}>계정 삭제</Text>}
-              </Pressable>
-            </View>
-          </>
-        ) : (
-          <>
-            {apple && (
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={14}
-                style={[styles.apple, busy !== null && styles.dim]}
-                onPress={() => busy === null && run('apple')}
-              />
-            )}
-            <Pressable
-              onPress={() => run('google')}
+              onPress={confirmSignOut}
               disabled={busy !== null}
               accessibilityRole="button"
-              accessibilityLabel="Google로 계속하기"
-              style={({ pressed }) => [styles.google, (pressed || (busy !== null && busy !== 'google')) && styles.pressed]}
+              style={({ pressed }) => [styles.primary, pressed && styles.dim]}
             >
-              {busy === 'google' ? (
-                <ActivityIndicator color={paper.ink} />
-              ) : (
-                <>
-                  <Ionicons name="logo-google" size={18} color={paper.ink} />
-                  <Text style={styles.googleLabel}>Google로 계속하기</Text>
-                </>
-              )}
+              {busy === 'signout' ? <ActivityIndicator color={paper.cream} /> : <Text style={styles.primaryLabel}>로그아웃</Text>}
             </Pressable>
-            <Pressable onPress={close} accessibilityRole="button" hitSlop={12} style={styles.later}>
-              <Text style={styles.laterLabel}>나중에 할게요</Text>
+            <Pressable onPress={confirmDelete} disabled={busy !== null} accessibilityRole="button" hitSlop={10}>
+              {busy === 'delete' ? <ActivityIndicator color={paper.inkSoft} /> : <Text style={styles.quiet}>회원탈퇴</Text>}
             </Pressable>
-          </>
-        )}
-        {busy === 'apple' && <ActivityIndicator color={paper.ink} />}
-        {error && (
-          <Text style={styles.error} accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        )}
-      </View>
+            {errorText}
+          </View>
+        </>
+      ) : (
+        // 로그인 안 함 (피그마 58:215)
+        <>
+          <View style={styles.message}>
+            <Text style={styles.lead}>로그인하고 기록을 저장해 보세요</Text>
+            <Text style={styles.sub}>
+              앱 삭제 시 이미지 및 남은 크레딧이{'\n'}저장되지 않습니다
+            </Text>
+          </View>
+          <CreditCard count={credits} onCharge={() => setSheet(true)} />
+          <View style={styles.bottom}>
+            <SocialButtons apple={apple} busy={busy} onPress={run} />
+            <Pressable onPress={close} accessibilityRole="button" hitSlop={12}>
+              <Text style={styles.quiet}>로그인 없이 이용하기</Text>
+            </Pressable>
+            {errorText}
+          </View>
+        </>
+      )}
       <CreditSheet visible={sheet} onClose={() => setSheet(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: paper.bg, paddingHorizontal: space.xl, justifyContent: 'space-between' },
-  top: { marginTop: '14%', alignItems: 'center', gap: space.m },
-  art: { alignSelf: 'center', width: 230, height: 230, borderRadius: 40, opacity: 0.95 },
-  title: { fontFamily: font.hand, fontSize: 44, color: paper.ink },
-  body: { fontFamily: font.hand, fontSize: 19, lineHeight: 27, color: paper.ink, textAlign: 'center' },
-  gift: { fontFamily: font.hand, fontSize: 18, color: paper.accent, textAlign: 'center' },
-  creditsLabel: { fontFamily: font.hand, fontSize: 18, color: paper.ink },
-  actions: { gap: space.m, alignItems: 'stretch' },
-  apple: { height: 52, width: '100%' },
-  google: {
-    height: 52,
-    borderRadius: 14,
-    flexDirection: 'row',
+  screen: { flex: 1, backgroundColor: paper.bg },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10 },
+  headSide: { width: 30, alignItems: 'center', paddingLeft: 6 },
+  headTitle: { fontFamily: font.hand, fontSize: 18, color: paper.ink },
+  brand: { fontFamily: font.hand, fontSize: 40, color: paper.ink, textAlign: 'center' },
+  welcomeArt: { alignSelf: 'center', width: 225, height: 223, marginTop: 48 },
+  message: { alignItems: 'center', gap: 11, marginTop: 40, marginBottom: 32, paddingHorizontal: 40 },
+  lead: { fontFamily: font.sansMedium, fontSize: 18, lineHeight: 29, letterSpacing: -0.36, color: paper.ink, textAlign: 'center' },
+  sub: { fontFamily: font.sans, fontSize: 14, lineHeight: 17, letterSpacing: -0.28, color: paper.ink, opacity: 0.8, textAlign: 'center' },
+  bottom: { marginTop: 'auto', paddingHorizontal: 15, gap: 20, alignItems: 'center' },
+  primary: {
+    alignSelf: 'stretch',
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: paper.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    backgroundColor: '#FFFDF9',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(58,47,42,0.35)',
   },
-  googleLabel: { fontSize: 17, fontWeight: '600', color: paper.ink },
-  primary: { height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.ink },
-  primaryLabel: { fontSize: 17, fontWeight: '600', color: paper.bg },
-  later: { alignSelf: 'center', paddingVertical: space.xs },
-  laterLabel: { fontFamily: font.hand, fontSize: 18, color: paper.inkSoft },
-  delete: { alignSelf: 'center', fontSize: 14, color: paper.inkSoft, textDecorationLine: 'underline' },
-  footerLinks: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
-  error: { textAlign: 'center', fontSize: 13, color: '#9A3B2E' },
-  pressed: { opacity: 0.6 },
-  dim: { opacity: 0.5 },
+  primaryLabel: { fontFamily: font.sansMedium, fontSize: 18, letterSpacing: -0.36, color: paper.cream },
+  quiet: { fontFamily: font.sansMedium, fontSize: 16, lineHeight: 19, letterSpacing: -0.32, color: paper.ink, opacity: 0.6 },
+  error: { textAlign: 'center', fontSize: 13, color: '#9A3B2E', fontFamily: font.sans },
+  dim: { opacity: 0.6 },
 });

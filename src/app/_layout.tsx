@@ -29,6 +29,9 @@ export default function RootLayout() {
     NanumPenScript_400Regular,
     // 그리운X국한박 송글손글 감성 흘림체 — 라이선스 https://www.griun.co.kr/license (폰트 파일 수정 금지)
     SongleSongeul: require('../../assets/fonts/SongleSongeulHeullim.ttf'),
+    NotoSansKR: require('../../assets/fonts/NotoSansKR-Regular.ttf'),
+    NotoSansKRMedium: require('../../assets/fonts/NotoSansKR-Medium.ttf'),
+    NotoSansKRSemiBold: require('../../assets/fonts/NotoSansKR-SemiBold.ttf'),
   });
   const [intro, setIntro] = useState(!introPlayed);
 
@@ -50,7 +53,7 @@ export default function RootLayout() {
   const afterIntro = () => {
     introPlayed = true;
     setIntro(false);
-    if (!useCellar.getState().onboarded) router.push('/login');
+    if (!useCellar.getState().onboarded) router.push('/login?welcome=1');
   };
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: paper.bg }} />;

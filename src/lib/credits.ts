@@ -25,24 +25,23 @@ export type Pack = {
   /** 화면용 가격. 결제를 붙이면 스토어가 주는 현지 가격으로 바뀐다 */
   price: string;
   won: number;
-  popular?: boolean;
 };
 
 export const WELCOME_CREDITS = 10;
 
 export const PACKS: Pack[] = [
   { id: 'kr.dragonite.suljang.credits.10', credits: 10, price: '2,200원', won: 2200 },
-  { id: 'kr.dragonite.suljang.credits.20', credits: 20, price: '3,300원', won: 3300, popular: true },
+  { id: 'kr.dragonite.suljang.credits.20', credits: 20, price: '3,300원', won: 3300 },
   { id: 'kr.dragonite.suljang.credits.50', credits: 50, price: '7,700원', won: 7700 },
   { id: 'kr.dragonite.suljang.credits.100', credits: 100, price: '15,000원', won: 15000 },
 ];
 
-/** "1개당 165원 · 약 25% 할인" */
-export function packNote(p: Pack): string {
+/** 피그마 충전 목록: { each: "1회 당 165원", off: "-25%" } (10회짜리는 할인 없음) */
+export function packNote(p: Pack): { each: string; off: string | null } {
   const each = Math.round(p.won / p.credits);
   const base = PACKS[0].won / PACKS[0].credits;
   const off = Math.round((1 - each / base) * 100);
-  return off > 0 ? `1개당 ${each}원 · 약 ${off}% 할인` : `1개당 ${each}원`;
+  return { each: `1회 당 ${each}원`, off: off > 0 ? `-${off}%` : null };
 }
 
 /** 그림을 그리려는데 테마 크레딧이 없다 (서버 402) */
