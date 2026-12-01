@@ -9,16 +9,19 @@ export const CREDIT_ART = require('../../../assets/ui/credit-art.png');
 export function CreditCard({ count, onCharge }: { count: number | null; onCharge: () => void }) {
   return (
     <View style={styles.area}>
-      <View style={[styles.card, styles.back]} />
-      <View style={styles.card}>
-        <Image source={CREDIT_ART} style={styles.art} contentFit="contain" accessible={false} />
-        <View style={styles.texts}>
-          <Text style={styles.label}>보유한 테마 크레딧</Text>
-          <Text style={styles.count}>{count ?? 0}회</Text>
+      {/* 앞 카드는 내용에 맞춰 커진다 (184×266). 뒤 카드는 같은 크기로 오른쪽 위에서 3도 기울어 있다 */}
+      <View style={styles.front}>
+        <View style={[StyleSheet.absoluteFill, styles.back]} />
+        <View style={styles.card}>
+          <Image source={CREDIT_ART} style={styles.art} contentFit="contain" accessible={false} />
+          <View style={styles.texts}>
+            <Text style={styles.label}>보유한 테마 크레딧</Text>
+            <Text style={styles.count}>{count ?? 0}회</Text>
+          </View>
+          <Pressable onPress={onCharge} accessibilityRole="button" hitSlop={10}>
+            {({ pressed }) => <Text style={[styles.charge, pressed && styles.pressed]}>충전하기</Text>}
+          </Pressable>
         </View>
-        <Pressable onPress={onCharge} accessibilityRole="button" hitSlop={10}>
-          {({ pressed }) => <Text style={[styles.charge, pressed && styles.pressed]}>충전하기</Text>}
-        </Pressable>
       </View>
     </View>
   );
@@ -37,13 +40,10 @@ export function CreditThumb() {
 }
 
 const styles = StyleSheet.create({
-  area: { width: 201, height: 282, alignSelf: 'center' },
+  area: { alignSelf: 'center', paddingTop: 16, paddingRight: 17 }, // 뒤 카드가 튀어나온 만큼 (피그마 Credit Area 201×282)
+  front: { alignSelf: 'center' },
+  // 피그마: 세로 정렬, 위아래 16 · 좌우 32, 사이 20, 둥글기 24, 흰색
   card: {
-    position: 'absolute',
-    left: 0,
-    top: 16,
-    width: 192,
-    height: 260,
     borderRadius: 24,
     backgroundColor: '#FFFFFF',
     paddingVertical: 16,
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 20,
   },
-  back: { left: 7, top: 6, backgroundColor: '#F8F9FA', transform: [{ rotate: '3deg' }] },
+  back: { borderRadius: 24, backgroundColor: '#F8F9FA', transform: [{ translateX: 10 }, { translateY: -11 }, { rotate: '3deg' }] },
   art: { width: 120, height: 120 },
   texts: { alignItems: 'center' },
   label: { fontFamily: font.sans, fontSize: 14, lineHeight: 22, letterSpacing: -0.28, color: paper.ink },
