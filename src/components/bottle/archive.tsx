@@ -13,6 +13,7 @@ import { font, paper } from '@/theme';
 
 const CARD = require('../../../assets/ui/record-card.png');
 const PLATE = require('../../../assets/ui/chip.png');
+const FRAME = require('../../../assets/ui/info-frame.png');
 
 /** 시안 날짜 표기: "2026년 12월 02일" */
 export const dayText = (ms: number) => {
@@ -92,6 +93,7 @@ export function ThemeInfo({
   if (!theme) {
     return (
       <View style={[styles.info, styles.infoCenter]}>
+        <Image source={FRAME} style={StyleSheet.absoluteFill} contentFit="fill" />
         <Text style={styles.infoTitle}>촬영한 병의 원본입니다</Text>
         <Text style={styles.need}>필요한 테마 크레딧 0개</Text>
       </View>
@@ -101,6 +103,7 @@ export function ThemeInfo({
   return (
     <View>
       <View style={[styles.info, styles.infoRow]}>
+        <Image source={FRAME} style={StyleSheet.absoluteFill} contentFit="fill" />
         <Image source={t.preview} style={styles.sample} contentFit="contain" accessibilityLabel={`${t.label} 견본`} />
         <View style={styles.infoText}>
           <Text style={styles.infoTitle}>{t.label}</Text>
@@ -275,7 +278,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(65,56,54,0.45)',
   },
 
-  info: { minHeight: 83, borderWidth: 1, borderColor: paper.ink, paddingVertical: 16 },
+  info: { minHeight: 83, paddingVertical: 16 },
   infoCenter: { alignItems: 'center', justifyContent: 'center', gap: 12 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   sample: { width: 40, height: 56 },
@@ -291,30 +294,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(65,56,54,0.8)',
   },
-  applyDone: { backgroundColor: 'rgba(65,56,54,0.4)' },
+  applyDone: { opacity: 0.5 },
   applyLabel: { fontFamily: font.sansSemiBold, fontSize: 12, letterSpacing: -0.24, color: paper.cream },
 
   card: { height: 172 },
   raised: { zIndex: 10 },
   cardText: { flex: 1, padding: 12, paddingBottom: 48, gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 24 },
-  name: { flex: 1, minWidth: 0, fontFamily: font.sansMedium, fontSize: 14, letterSpacing: -0.28, color: paper.ink, padding: 0, margin: 0 },
+  name: { flex: 1, minWidth: 0, fontFamily: font.sansMedium, fontSize: 14, lineHeight: 22.4, letterSpacing: -0.28, color: paper.ink, padding: 0, margin: 0 },
   memo: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, padding: 0, margin: 0 },
   date: { fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, textAlign: 'right' },
 
   plateArea: { position: 'absolute', top: 140, left: 0, right: 0, alignItems: 'center' },
   plate: { width: 90, height: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  plateLabel: { fontFamily: font.hand, fontSize: 13, color: paper.ink },
-  chev: { fontFamily: font.hand, fontSize: 11, color: paper.ink },
+  plateLabel: { fontFamily: font.hand, fontSize: 13, color: '#000000' },
+  chev: { fontFamily: font.hand, fontSize: 11, color: '#000000' },
   chevOpen: { transform: [{ rotate: '180deg' }] },
   list: { maxHeight: ROW * SHOWN, marginTop: 4 },
   listInner: { gap: 4 },
 
   bar: { paddingHorizontal: 15, paddingTop: 8, gap: 12, alignItems: 'stretch' },
-  save: { height: 49, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.ink },
+  save: { paddingVertical: 12, paddingHorizontal: 16, minHeight: 49, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.ink },
   saveLabel: { fontFamily: font.sansSemiBold, fontSize: 18, letterSpacing: -0.36, color: paper.cream },
-  deleteHit: { alignSelf: 'center' },
-  delete: { fontFamily: font.sans, fontSize: 16, color: paper.ink, opacity: 0.6 },
+  deleteHit: { alignSelf: 'stretch', alignItems: 'center' },
+  delete: { fontFamily: font.sansMedium, fontSize: 16, lineHeight: 19.2, letterSpacing: -0.32, color: paper.ink, opacity: 0.6 },
 });
 
 /** 그리기 실패 안내 (하루 한도면 서버 문구 그대로) */
