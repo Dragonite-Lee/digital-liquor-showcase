@@ -1,21 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BottleImage } from '@/components/BottleImage';
-import { CategoryPicker } from '@/components/CategoryPicker';
-import {
-  formStyles,
-  MemoBox,
-  NameField,
-  PaperScreen,
-  SectionTitle,
-  SmallText,
-  UnderlineButton,
-} from '@/components/bottle/parts';
-import { ThemePicker } from '@/components/themes/ThemePicker';
-import { ThemeAction } from '@/components/themes/ThemeAction';
+import { Image } from 'expo-image';
+
+import { paintMessage, RecordCard, SaveBar, ThemeInfo, ThemeRow } from '@/components/bottle/archive';
+import { PaperScreen } from '@/components/bottle/parts';
 import { CreditSheet } from '@/components/themes/CreditSheet';
 import { DailyLimitError, illustrateBottle, illustrateEnabled } from '@/lib/illustrate';
 import { imageUri, keepImage } from '@/lib/images';
@@ -23,11 +14,6 @@ import { NoCreditsError } from '@/lib/credits';
 import { themeOf, type ThemeId, withRo } from '@/lib/themes';
 import { useCellar } from '@/store';
 import { font, paper } from '@/theme';
-
-const dateText = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일에 담음`;
-};
 
 /** 병 상세 (피그마 "술병 진열하기") */
 export default function BottleDetail() {
@@ -45,6 +31,8 @@ export default function BottleDetail() {
   // 고른 테마 (아직 안 그렸으면 견본과 "그리기" 버튼만). 처음엔 지금 보여 주는 그림의 테마
   const [chosen, setChosen] = useState<ThemeId | null>(() => bottle?.theme ?? null);
   const [sheet, setSheet] = useState(false);
+  // 이름·기록·주종은 "저장"을 눌러야 반영 (닫기는 그대로 둔다). 그린 그림은 크레딧을 쓴 것이라 바로 병에 남긴다.
+  const [form, setForm] = useState(() => ({ name: bottle?.name ?? '', memo: bottle?.memo ?? '', category: bottle?.category ?? 'etc' }));
 
   if (!bottle) {
     return (
@@ -85,21 +73,22 @@ export default function BottleDetail() {
     }
   };
 
-  // 고르기만 한다: 이미 그린 테마면 바로 바꿔 끼우고(무료), 아니면 견본과 "그리기" 버튼을 보여 준다.
-  // 고른 카드를 다시 누르면 누끼로.
-  const pickTheme = (theme: ThemeId) => {
+  // 고르기만 한다. 이미 그린 테마면 위 그림이 바로 바뀐다(무료). 진열장에 보이는 그림은 "저장"에서 바뀐다.
+  const pickTheme = (theme: ThemeId | null) => {
     if (painting) return;
     setPaintError(null);
-    if (chosen === theme) {
-      setChosen(null);
-      showTheme(bottle.id, null);
-    } else if (drawn.includes(theme)) {
-      setChosen(theme);
-      showTheme(bottle.id, theme);
-    } else {
-      setChosen(theme);
-    }
+    setChosen(theme);
   };
+
+  const save = () => {
+    update(bottle.id, form);
+    showTheme(bottle.id, chosen && drawn.includes(chosen) ? chosen : null);
+    router.back();
+  };
+
+  // 고른 테마를 그렸으면 그 그림, 아니면 원본(누끼)
+  const shownArt = chosen ? bottle.arts?.[chosen]?.art : undefined;
+  const shownUri = imageUri(shownArt ?? bottle.image);
 
   const confirmRemove = () => {
     const go = () => {
@@ -114,27 +103,36 @@ export default function BottleDetail() {
   };
 
   return (
-    <PaperScreen title="술병 진열하기" onClose={() => router.back()}>
+    <PaperScreen title="술병 진열하기" onClose={() => router.back()} credits={credits} onCredits={() => setSheet(true)}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
-          <View style={[formStyles.stage, styles.stage]}>
-            <BottleImage bottle={bottle} style={formStyles.bottle} />
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.stage}>
+            <Image
+              source={{ uri: shownUri }}
+              style={styles.bottle}
+              contentFit="contain"
+              contentPosition="bottom"
+              transition={300}
+              accessibilityLabel={form.name || '이름 없는 병'}
+            />
+            {painting && (
+              <View style={styles.painting}>
+                <ActivityIndicator color={paper.cream} size="small" />
+                <Text style={styles.paintingText}>{withRo(themeOf(painting).label)} 그리는 중…</Text>
+              </View>
+            )}
           </View>
 
-          <View style={formStyles.body}>
+          <View style={styles.body}>
             {illustrateEnabled && (
-              <View style={formStyles.option}>
-                <SectionTitle>
-                  {painting ? `${withRo(themeOf(painting).label)} 그리는 중…` : '테마를 선택해 주세요'}
-                </SectionTitle>
-                <ThemePicker value={chosen} busy={painting} drawn={drawn} onSelect={pickTheme} />
-                <ThemeAction
+              <View style={styles.themes}>
+                <ThemeRow value={chosen} busy={painting} onSelect={pickTheme} />
+                <ThemeInfo
                   theme={chosen}
                   drawn={!!chosen && drawn.includes(chosen)}
                   painting={!!painting}
-                  error={paintError}
-                  limitHit={limitHit}
-                  onDraw={() => {
+                  error={paintMessage(paintError, limitHit)}
+                  onApply={() => {
                     if (!chosen) return;
                     if (credits === 0) setSheet(true);
                     else paint(chosen);
@@ -143,21 +141,18 @@ export default function BottleDetail() {
               </View>
             )}
 
-            <View style={formStyles.option}>
-              <NameField value={bottle.name} onChange={(name) => update(bottle.id, { name })} />
-              <SmallText>{dateText(bottle.createdAt)}</SmallText>
-            </View>
-
-            <View style={formStyles.option}>
-              <SectionTitle>주종을 선택해 주세요</SectionTitle>
-              <CategoryPicker value={bottle.category} onChange={(category) => update(bottle.id, { category })} />
-            </View>
-
-            <MemoBox value={bottle.memo} onChange={(memo) => update(bottle.id, { memo })} />
-
-            <UnderlineButton label="삭제하기" onPress={confirmRemove} hint="진열장에서 이 병을 뺍니다" />
+            <RecordCard
+              name={form.name}
+              onName={(name) => setForm((f) => ({ ...f, name }))}
+              memo={form.memo}
+              onMemo={(memo) => setForm((f) => ({ ...f, memo }))}
+              date={bottle.createdAt}
+              category={form.category}
+              onCategory={(category) => setForm((f) => ({ ...f, category }))}
+            />
           </View>
         </ScrollView>
+        <SaveBar bottom={insets.bottom + 16} onSave={save} onDelete={confirmRemove} />
       </KeyboardAvoidingView>
       <CreditSheet visible={sheet} onClose={() => setSheet(false)} />
     </PaperScreen>
@@ -166,8 +161,24 @@ export default function BottleDetail() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  // 피그마: 헤더 아래 병 그림이 바로 시작
-  stage: { marginTop: 14 },
+  scroll: { paddingBottom: 24 },
+  // 시안: 헤더 아래 16, 병 그림 200×200, 아래 24
+  stage: { height: 200, marginTop: 16, alignItems: 'center', justifyContent: 'flex-end' },
+  bottle: { width: 200, height: 200 },
+  painting: {
+    position: 'absolute',
+    bottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 30,
+    paddingHorizontal: 16,
+    borderRadius: 6,
+    backgroundColor: 'rgba(65,56,54,0.8)',
+  },
+  paintingText: { fontFamily: font.hand, fontSize: 14, color: paper.cream },
+  body: { paddingHorizontal: 16, paddingTop: 24, gap: 24 },
+  themes: { gap: 12 },
   gone: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   goneText: { fontFamily: font.hand, fontSize: 16, color: paper.ink },
 });

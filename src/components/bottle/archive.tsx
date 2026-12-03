@@ -1,0 +1,325 @@
+import type React from 'react';
+import { Image } from 'expo-image';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Circle, Line } from 'react-native-svg';
+
+import { HandIcon } from '@/components/HandIcon';
+import { CATEGORIES, type CategoryId, categoryLabel } from '@/lib/categories';
+import { THEMES, themeOf, type ThemeId } from '@/lib/themes';
+import { font, paper } from '@/theme';
+
+// 피그마 "술병 진열하기" (79:181 · 79:744 · 79:663 · 79:880): 촬영 뒤 확인과 병 상세가 함께 쓰는 조각들.
+
+const CARD = require('../../../assets/ui/record-card.png');
+const PLATE = require('../../../assets/ui/chip.png');
+
+/** 시안 날짜 표기: "2026년 12월 02일" */
+export const dayText = (ms: number) => {
+  const d = new Date(ms);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}년 ${two(d.getMonth() + 1)}월 ${two(d.getDate())}일`;
+};
+
+const SIZE = 50;
+
+/** 원본(빗금 원) + 테마 넷. 고른 동그라미는 진한 테두리. 고른 걸 다시 누르면 원본으로. */
+export function ThemeRow({
+  value,
+  busy,
+  onSelect,
+}: {
+  value: ThemeId | null;
+  busy?: ThemeId | null;
+  onSelect: (id: ThemeId | null) => void;
+}) {
+  return (
+    <View style={styles.row}>
+      <Pressable
+        onPress={() => onSelect(null)}
+        accessibilityRole="button"
+        accessibilityLabel="원본"
+        accessibilityState={{ selected: value === null }}
+        hitSlop={6}
+        style={({ pressed }) => [styles.dot, pressed && styles.pressed]}
+      >
+        <Svg width={SIZE} height={SIZE}>
+          <Circle cx={25} cy={25} r={24} fill="rgba(255,255,255,0.45)" stroke={paper.ink} strokeOpacity={value === null ? 1 : 0.5} strokeWidth={value === null ? 2 : 1} />
+          <Line x1={42} y1={8} x2={8} y2={42} stroke={paper.ink} strokeOpacity={0.6} strokeWidth={1.5} />
+        </Svg>
+      </Pressable>
+      {THEMES.map((t) => {
+        const on = value === t.id;
+        return (
+          <Pressable
+            key={t.id}
+            onPress={() => onSelect(on ? null : t.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.label} 테마`}
+            accessibilityState={{ selected: on, busy: busy === t.id }}
+            hitSlop={6}
+            style={({ pressed }) => [styles.dot, on ? styles.dotOn : styles.dotOff, pressed && styles.pressed]}
+          >
+            {/* 견본은 3:4 그림이라 위쪽(병 머리)부터 원 안에 */}
+            <Image source={t.preview} style={styles.dotImage} contentFit="cover" />
+            {busy === t.id && (
+              <View style={styles.busy}>
+                <ActivityIndicator color={paper.cream} size="small" />
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** 동그라미 아래 상자: 원본 안내, 또는 고른 테마 견본 + 필요한 크레딧 + 적용하기/구매 완료 */
+export function ThemeInfo({
+  theme,
+  drawn,
+  painting,
+  error,
+  onApply,
+}: {
+  theme: ThemeId | null;
+  /** 고른 테마를 이 병에 이미 그렸는지 */
+  drawn: boolean;
+  painting: boolean;
+  error?: string | null;
+  onApply: () => void;
+}) {
+  if (!theme) {
+    return (
+      <View style={[styles.info, styles.infoCenter]}>
+        <Text style={styles.infoTitle}>촬영한 병의 원본입니다</Text>
+        <Text style={styles.need}>필요한 테마 크레딧 0개</Text>
+      </View>
+    );
+  }
+  const t = themeOf(theme);
+  return (
+    <View>
+      <View style={[styles.info, styles.infoRow]}>
+        <Image source={t.preview} style={styles.sample} contentFit="contain" accessibilityLabel={`${t.label} 견본`} />
+        <View style={styles.infoText}>
+          <Text style={styles.infoTitle}>{t.label}</Text>
+          <Text style={styles.need}>필요한 테마 크레딧 {drawn ? 0 : 1}개</Text>
+        </View>
+        <Pressable
+          onPress={onApply}
+          disabled={drawn || painting}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: drawn, busy: painting }}
+          style={({ pressed }) => [styles.apply, drawn && styles.applyDone, pressed && styles.pressed]}
+        >
+          {painting ? (
+            <ActivityIndicator color={paper.cream} size="small" />
+          ) : (
+            <Text style={styles.applyLabel}>{drawn ? '구매 완료' : '적용하기'}</Text>
+          )}
+        </Pressable>
+      </View>
+      {error ? <Text style={[styles.need, styles.error]}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/** 종이 카드: 병 이름(연필로 고치기) · 기록 · 담은 날 · 주종 이름표(누르면 아래로 펼침) */
+export function RecordCard({
+  name,
+  onName,
+  nameBusy,
+  namePlaceholder = '병 이름',
+  memo,
+  onMemo,
+  date,
+  category,
+  categorySet = true,
+  onCategory,
+}: {
+  name: string;
+  onName: (v: string) => void;
+  nameBusy?: boolean;
+  namePlaceholder?: string;
+  memo: string;
+  onMemo: (v: string) => void;
+  date: number;
+  category: CategoryId;
+  /** false면 이름표에 "주종" */
+  categorySet?: boolean;
+  onCategory: (id: CategoryId) => void;
+}) {
+  const nameInput = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={[styles.card, open && styles.raised]}>
+      <Image source={CARD} style={StyleSheet.absoluteFill} contentFit="fill" />
+      <View style={styles.cardText}>
+        <View style={styles.titleRow}>
+          <TextInput
+            ref={nameInput}
+            value={name}
+            onChangeText={onName}
+            placeholder={namePlaceholder}
+            placeholderTextColor={paper.ink}
+            style={styles.name}
+            accessibilityLabel="병 이름"
+            returnKeyType="done"
+            submitBehavior="blurAndSubmit"
+          />
+          {nameBusy ? (
+            <ActivityIndicator color={paper.ink} size="small" />
+          ) : (
+            <Pressable onPress={() => nameInput.current?.focus()} accessibilityRole="button" accessibilityLabel="이름 고치기" hitSlop={10}>
+              <HandIcon name="pen" size={24} />
+            </Pressable>
+          )}
+        </View>
+        <TextInput
+          value={memo}
+          onChangeText={onMemo}
+          placeholder="기록을 남겨주세요"
+          placeholderTextColor={paper.ink}
+          style={styles.memo}
+          multiline
+          textAlignVertical="top"
+          scrollEnabled
+          accessibilityLabel="기록"
+          maxLength={500}
+        />
+        <Text style={styles.date}>{dayText(date)}</Text>
+      </View>
+
+      <View style={styles.plateArea}>
+        <Pressable
+          onPress={() => setOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel={`주종 ${categorySet ? categoryLabel(category) : '고르기'}`}
+          accessibilityState={{ expanded: open }}
+          hitSlop={8}
+          style={styles.plate}
+        >
+          <Image source={PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
+          <Text style={styles.plateLabel}>{categorySet ? categoryLabel(category) : '주종'}</Text>
+          <Text style={[styles.chev, open && styles.chevOpen]}>∨</Text>
+        </Pressable>
+        {open && (
+          <ScrollView style={styles.list} contentContainerStyle={styles.listInner} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+            {CATEGORIES.map((c) => (
+              <Pressable
+                key={c.id}
+                onPress={() => {
+                  onCategory(c.id);
+                  setOpen(false);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: categorySet && c.id === category }}
+                style={({ pressed }) => [styles.plate, pressed && styles.pressed]}
+              >
+                <Image source={PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
+                <Text style={styles.plateLabel}>{c.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** 하단: 저장 버튼 + 삭제하기 */
+export function SaveBar({
+  onSave,
+  saving,
+  onDelete,
+  bottom,
+}: {
+  onSave: () => void;
+  saving?: boolean;
+  onDelete: () => void;
+  bottom: number;
+}) {
+  return (
+    <View style={[styles.bar, { paddingBottom: bottom }]}>
+      <Pressable
+        onPress={onSave}
+        disabled={saving}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.save, (pressed || saving) && styles.pressed]}
+      >
+        {saving ? <ActivityIndicator color={paper.cream} /> : <Text style={styles.saveLabel}>저장</Text>}
+      </Pressable>
+      <Pressable onPress={onDelete} accessibilityRole="button" hitSlop={8} style={styles.deleteHit}>
+        {({ pressed }) => <Text style={[styles.delete, pressed && styles.pressed]}>삭제하기</Text>}
+      </Pressable>
+    </View>
+  );
+}
+
+const ROW = 24; // 이름표 20 + 사이 4
+const SHOWN = 4.5; // 펼쳤을 때 보이는 이름표 수 (나머지는 스크롤)
+
+const styles = StyleSheet.create({
+  pressed: { opacity: 0.5 },
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  dot: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, overflow: 'hidden' },
+  dotOn: { borderWidth: 2, borderColor: paper.ink },
+  dotOff: { borderWidth: 1, borderColor: 'rgba(65,56,54,0.5)', opacity: 0.7 },
+  dotImage: { width: '100%', height: SIZE * 1.333 },
+  busy: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(65,56,54,0.45)',
+  },
+
+  info: { minHeight: 83, borderWidth: 1, borderColor: paper.ink, paddingVertical: 16 },
+  infoCenter: { alignItems: 'center', justifyContent: 'center', gap: 12 },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  sample: { width: 40, height: 56 },
+  infoText: { flex: 1, gap: 4 },
+  infoTitle: { fontFamily: font.sans, fontSize: 14, lineHeight: 22.4, letterSpacing: -0.28, color: paper.ink },
+  need: { fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.sale },
+  error: { marginTop: 6 },
+  apply: {
+    height: 24,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(65,56,54,0.8)',
+  },
+  applyDone: { backgroundColor: 'rgba(65,56,54,0.4)' },
+  applyLabel: { fontFamily: font.sansSemiBold, fontSize: 12, letterSpacing: -0.24, color: paper.cream },
+
+  card: { height: 172 },
+  raised: { zIndex: 10 },
+  cardText: { flex: 1, padding: 12, paddingBottom: 48, gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 24 },
+  name: { flex: 1, minWidth: 0, fontFamily: font.sansMedium, fontSize: 14, letterSpacing: -0.28, color: paper.ink, padding: 0, margin: 0 },
+  memo: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, padding: 0, margin: 0 },
+  date: { fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, textAlign: 'right' },
+
+  plateArea: { position: 'absolute', top: 140, left: 0, right: 0, alignItems: 'center' },
+  plate: { width: 90, height: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  plateLabel: { fontFamily: font.hand, fontSize: 13, color: paper.ink },
+  chev: { fontFamily: font.hand, fontSize: 11, color: paper.ink },
+  chevOpen: { transform: [{ rotate: '180deg' }] },
+  list: { maxHeight: ROW * SHOWN, marginTop: 4 },
+  listInner: { gap: 4 },
+
+  bar: { paddingHorizontal: 15, paddingTop: 8, gap: 12, alignItems: 'stretch' },
+  save: { height: 49, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.ink },
+  saveLabel: { fontFamily: font.sansSemiBold, fontSize: 18, letterSpacing: -0.36, color: paper.cream },
+  deleteHit: { alignSelf: 'center' },
+  delete: { fontFamily: font.sans, fontSize: 16, color: paper.ink, opacity: 0.6 },
+});
+
+/** 그리기 실패 안내 (하루 한도면 서버 문구 그대로) */
+export function paintMessage(error: string | null | undefined, limitHit?: boolean): string | null {
+  if (!error) return null;
+  if (limitHit) return error;
+  return `그리지 못했어요. 잠시 뒤 다시 눌러 주세요.${__DEV__ ? `\n개발용 — ${error}` : ''}`;
+}

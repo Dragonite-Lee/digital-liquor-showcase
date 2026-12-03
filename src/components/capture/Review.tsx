@@ -1,16 +1,14 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CategoryPicker } from '@/components/CategoryPicker';
-import { formStyles, MemoBox, NameField, PaperScreen, SectionTitle, SmallText, UnderlineButton } from '@/components/bottle/parts';
-import { ThemePicker } from '@/components/themes/ThemePicker';
-import { ThemeAction } from '@/components/themes/ThemeAction';
+import { paintMessage, RecordCard, SaveBar, ThemeInfo, ThemeRow } from '@/components/bottle/archive';
+import { PaperScreen, SmallText } from '@/components/bottle/parts';
 import { CreditSheet } from '@/components/themes/CreditSheet';
 import { illustrateEnabled } from '@/lib/illustrate';
-import { themeOf, type ThemeId, withRo } from '@/lib/themes';
+import { themeOf, withRo } from '@/lib/themes';
 import type { Capture, Cut, GuessState } from '@/lib/useCapture';
 import { useCellar } from '@/store';
 import { font, paper } from '@/theme';
@@ -30,8 +28,6 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
   const credits = useCellar((s) => s.credits);
   const [sheet, setSheet] = useState(false);
 
-  // 고르기만 한다. 이미 고른 카드를 다시 누르면 고르기 취소(누끼).
-  const pickTheme = (id: ThemeId) => capture.choose(capture.theme === id ? null : id);
   // 그리기: 테마 크레딧이 없는 게 확실하면 서버에 묻지 않고 충전 화면
   const drawChosen = () => {
     if (!capture.theme) return;
@@ -44,13 +40,13 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
   const painting = capture.paint === 'painting';
 
   return (
-    <PaperScreen title="술병 진열하기" onClose={() => router.back()}>
+    <PaperScreen title="술병 진열하기" onClose={() => router.back()} credits={credits} onCredits={() => setSheet(true)}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
-          <View style={[formStyles.stage, styles.stage]}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.stage}>
             <Image
               source={{ uri: shown.uri }}
-              style={[formStyles.bottle, plain && styles.plain]}
+              style={[styles.bottle, plain && styles.plain]}
               contentFit={plain ? 'cover' : 'contain'}
               transition={400}
               accessibilityLabel={capture.art && capture.theme ? `${withRo(themeOf(capture.theme).label)} 그린 병` : '방금 찍은 병'}
@@ -63,60 +59,53 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
             )}
           </View>
 
-          <View style={formStyles.body}>
+          <View style={styles.body}>
             {!cut.lifted && (
               <SmallText tone="soft">병만 떼어 내지 못해 사진 그대로 담아요. 병을 화면 가운데에 두고 다시 찍으면 잘 돼요.</SmallText>
             )}
             {__DEV__ && cut.liftError && <SmallText tone="accent">개발용 — 원인: {cut.liftError}</SmallText>}
 
             {illustrateEnabled && (
-              <View style={formStyles.option}>
-                <SectionTitle>테마를 선택해 주세요</SectionTitle>
-                <ThemePicker value={capture.theme} busy={capture.painting} drawn={capture.drawn} onSelect={pickTheme} />
-                <ThemeAction
+              <View style={styles.themes}>
+                <ThemeRow value={capture.theme} busy={capture.painting} onSelect={capture.choose} />
+                <ThemeInfo
                   theme={capture.theme}
                   drawn={!!capture.art}
                   painting={painting}
-                  error={capture.paintError}
-                  limitHit={capture.limitHit}
-                  onDraw={drawChosen}
+                  error={paintMessage(capture.paintError, capture.limitHit)}
+                  onApply={drawChosen}
                 />
               </View>
             )}
 
-            <View style={formStyles.option}>
-              <NameField
-                value={draft.name}
-                onChange={capture.setName}
-                busy={reading}
-                placeholder={reading ? '라벨을 읽는 중…' : '병 이름'}
+            <View>
+              <RecordCard
+                name={draft.name}
+                onName={capture.setName}
+                nameBusy={reading}
+                namePlaceholder={reading ? '라벨을 읽는 중…' : '병 이름'}
+                memo={draft.memo}
+                onMemo={capture.setMemo}
+                date={Date.now()}
+                category={draft.category}
+                categorySet={draft.category !== 'etc'}
+                onCategory={capture.setCategory}
               />
               {HINT[guess] !== '' && <SmallText tone={guess === 'missed' ? 'accent' : 'ink'}>{HINT[guess]}</SmallText>}
               {__DEV__ && capture.guessError && <SmallText tone="accent">개발용 — 라벨: {capture.guessError}</SmallText>}
             </View>
 
-            <View style={formStyles.option}>
-              <SectionTitle>주종을 선택해 주세요</SectionTitle>
-              <CategoryPicker value={draft.category} onChange={capture.setCategory} />
-            </View>
-
-            <MemoBox value={draft.memo} onChange={capture.setMemo} />
-
             {capture.saveError && <SmallText tone="accent">병을 저장하지 못했어요. 저장 공간을 확인하고 다시 눌러 주세요.</SmallText>}
-
-            <Pressable
-              onPress={async () => {
-                if (await capture.save()) onSaved();
-              }}
-              disabled={capture.saving}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.primary, (pressed || capture.saving) && styles.pressed]}
-            >
-              {capture.saving ? <ActivityIndicator color={paper.bg} /> : <Text style={styles.primaryLabel}>진열장에 담기</Text>}
-            </Pressable>
-            <UnderlineButton label="다시 찍기" onPress={capture.reset} />
           </View>
         </ScrollView>
+        <SaveBar
+          bottom={insets.bottom + 16}
+          saving={capture.saving}
+          onSave={async () => {
+            if (await capture.save()) onSaved();
+          }}
+          onDelete={capture.reset}
+        />
       </KeyboardAvoidingView>
       <CreditSheet
         visible={sheet || capture.noCredits}
@@ -131,8 +120,13 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  stage: { marginTop: 14 },
-  plain: { width: 180, borderRadius: 8 },
+  scroll: { paddingBottom: 24 },
+  // 시안: 헤더 아래 16, 병 그림 200×200, 아래 24
+  stage: { height: 200, marginTop: 16, alignItems: 'center', justifyContent: 'flex-end' },
+  bottle: { width: 200, height: 200 },
+  plain: { width: 150, borderRadius: 8 },
+  body: { paddingHorizontal: 16, paddingTop: 24, gap: 24 },
+  themes: { gap: 12 },
   painting: {
     position: 'absolute',
     bottom: 10,
@@ -145,7 +139,4 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(65,56,54,0.8)',
   },
   paintingText: { fontFamily: font.hand, fontSize: 14, color: paper.cream },
-  primary: { height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.ink },
-  primaryLabel: { fontFamily: font.hand, fontSize: 20, color: paper.bg },
-  pressed: { opacity: 0.6 },
 });

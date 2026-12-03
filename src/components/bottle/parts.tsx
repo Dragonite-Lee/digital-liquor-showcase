@@ -1,28 +1,57 @@
-import type React from 'react';
 import { Image } from 'expo-image';
-import { type ReactNode, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HandIcon } from '@/components/HandIcon';
-import { font, paper, space } from '@/theme';
+import { font, paper } from '@/theme';
 
 // 피그마 "술병 진열하기" 화면(병 상세·촬영 뒤 확인)이 함께 쓰는 조각들.
 
 const PAPER = require('../../../assets/ui/paper.png');
 
-/** 종이 배경 + 가운데 제목 + 오른쪽 닫기 */
-export function PaperScreen({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+const CREDIT = require('../../../assets/ui/credit-art.png');
+
+/** 종이 배경 + 왼쪽 남은 테마 크레딧 + 가운데 제목 + 오른쪽 닫기 */
+export function PaperScreen({
+  title,
+  onClose,
+  credits,
+  onCredits,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  /** 남은 테마 크레딧. undefined면 왼쪽을 비운다 */
+  credits?: number | null;
+  onCredits?: () => void;
+  children: ReactNode;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.screen}>
       <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <View style={styles.side} />
+        {credits === undefined ? (
+          <View style={styles.wide} />
+        ) : (
+          <Pressable
+            onPress={onCredits}
+            disabled={!onCredits}
+            accessibilityRole="button"
+            accessibilityLabel={`남은 테마 크레딧 ${credits ?? 0}회, 충전하기`}
+            hitSlop={8}
+            style={[styles.wide, styles.credit]}
+          >
+            {/* TODO: 크레딧 아이콘 (시안 Icon-credit) 받으면 교체 */}
+            <Image source={CREDIT} style={styles.creditIcon} contentFit="contain" />
+            <Text style={styles.creditText}>{credits ?? '–'}회</Text>
+          </Pressable>
+        )}
         <Text style={styles.title} accessibilityRole="header">
           {title}
         </Text>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={12} style={styles.side}>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={12} style={[styles.wide, styles.closeSide]}>
           <HandIcon name="close" size={23} />
         </Pressable>
       </View>
@@ -31,89 +60,9 @@ export function PaperScreen({ title, onClose, children }: { title: string; onClo
   );
 }
 
-/** 구역 제목 ("테마를 선택해 주세요" 등) */
-export function SectionTitle({ children }: { children: string }) {
-  return <Text style={styles.section}>{children}</Text>;
-}
-
-/** 병 이름: 큰 손글씨 + 연필 아이콘. 연필을 누르면 이름 칸에 바로 커서가 간다. */
-export function NameField({
-  value,
-  onChange,
-  placeholder = '병 이름',
-  busy,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  busy?: boolean;
-}) {
-  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
-  return (
-    <View style={styles.nameRow}>
-      <TextInput
-        ref={input}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor="rgba(65,56,54,0.45)"
-        style={styles.name}
-        accessibilityLabel="병 이름"
-        returnKeyType="done"
-        submitBehavior="blurAndSubmit"
-      />
-      {busy ? (
-        <ActivityIndicator color={paper.ink} />
-      ) : (
-        <Pressable onPress={() => input.current?.focus()} accessibilityRole="button" accessibilityLabel="이름 고치기" hitSlop={10}>
-          <HandIcon name="pen" size={24} />
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
 export function SmallText({ children, tone = 'ink' }: { children: ReactNode; tone?: 'ink' | 'accent' | 'soft' }) {
   return <Text style={[styles.small, tone === 'accent' && styles.accent, tone === 'soft' && styles.soft]}>{children}</Text>;
 }
-
-/** 기록(메모) 상자 */
-export function MemoBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <View style={styles.memo}>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder="기록을 남겨 주세요"
-        placeholderTextColor={paper.ink}
-        style={styles.memoInput}
-        multiline
-        textAlignVertical="top"
-        accessibilityLabel="기록"
-        maxLength={500}
-      />
-    </View>
-  );
-}
-
-/** 밑줄 친 손글씨 버튼 ("삭제하기", "다시 찍기") */
-export function UnderlineButton({ label, onPress, hint }: { label: string; onPress: () => void; hint?: string }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityHint={hint} hitSlop={8} style={styles.underlineHit}>
-      {({ pressed }) => <Text style={[styles.underline, pressed && { opacity: 0.5 }]}>{label}</Text>}
-    </Pressable>
-  );
-}
-
-export const formStyles = StyleSheet.create({
-  /** 병 그림 자리 (피그마 272px) */
-  stage: { height: 272, alignItems: 'center', justifyContent: 'flex-end' },
-  bottle: { width: 200, height: 272 },
-  /** 본문: 좌우 16, 위아래 24, 구역 사이 20 */
-  body: { paddingHorizontal: 16, paddingTop: 24, gap: 20 },
-  /** 구역 안: 제목과 내용 사이 12 */
-  option: { gap: 12 },
-});
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: paper.bg },
@@ -124,16 +73,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingBottom: 10,
   },
-  side: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+  // 시안 헤더: 좌우 60×23 칸, 가운데 제목
+  wide: { width: 60, height: 23, justifyContent: 'center' },
+  closeSide: { alignItems: 'flex-end' },
+  credit: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 6 },
+  creditIcon: { width: 21, height: 21 },
+  creditText: { fontFamily: font.hand, fontSize: 14, color: paper.ink },
   title: { fontFamily: font.hand, fontSize: 18, color: paper.ink, textAlign: 'center' },
-  section: { fontFamily: font.hand, fontSize: 16, color: paper.ink },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  name: { flex: 1, fontFamily: font.hand, fontSize: 20, color: paper.ink, padding: 0, margin: 0 },
   small: { fontFamily: font.hand, fontSize: 14, color: paper.ink },
   accent: { color: paper.accent },
   soft: { color: paper.inkSoft },
-  memo: { height: 160, padding: 12, backgroundColor: 'rgba(255,255,255,0.8)' },
-  memoInput: { flex: 1, fontFamily: font.hand, fontSize: 16, lineHeight: 24, color: paper.ink, padding: 0 },
-  underlineHit: { alignSelf: 'flex-start' },
-  underline: { fontFamily: font.hand, fontSize: 20, color: paper.ink, textDecorationLine: 'underline' },
 });
