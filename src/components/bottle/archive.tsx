@@ -13,6 +13,13 @@ import { font, paper } from '@/theme';
 const CARD = require('../../../assets/ui/record-card.png');
 const PLATE = require('../../../assets/ui/chip.png');
 const FRAME = require('../../../assets/ui/info-frame.png');
+// 안내 상자 왼쪽 견본 (배경 없는 병 그림)
+const SAMPLES: Record<ThemeId, number> = {
+  watercolor: require('../../../assets/themes/samples/watercolor.png'),
+  monet: require('../../../assets/themes/samples/monet.png'),
+  vangogh: require('../../../assets/themes/samples/vangogh.png'),
+  crayon: require('../../../assets/themes/samples/crayon.png'),
+};
 
 /** 시안 날짜 표기: "2026년 12월 02일" */
 export const dayText = (ms: number) => {
@@ -120,7 +127,7 @@ export function ThemeInfo({
     <View>
       <View style={[styles.info, styles.infoRow]}>
         <Image source={FRAME} style={StyleSheet.absoluteFill} contentFit="fill" />
-        <Image source={t.preview} style={styles.sample} contentFit="contain" accessibilityLabel={`${t.label} 견본`} />
+        <Image source={SAMPLES[theme]} style={styles.sample} contentFit="contain" accessibilityLabel={`${t.label} 견본`} />
         <View style={styles.infoText}>
           <Text style={styles.infoTitle}>{t.label}</Text>
           <Text style={styles.need}>필요한 테마 크레딧 {drawn ? 0 : 1}개</Text>
