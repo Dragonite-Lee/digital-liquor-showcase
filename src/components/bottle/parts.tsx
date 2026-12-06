@@ -10,7 +10,7 @@ import { font, paper } from '@/theme';
 
 const PAPER = require('../../../assets/ui/paper.png');
 
-const CREDIT = require('../../../assets/ui/credit-art.png');
+const CREDIT = require('../../../assets/ui/icon-credit.png');
 
 /** 종이 배경 + 왼쪽 남은 테마 크레딧 + 가운데 제목 + 오른쪽 닫기 */
 export function PaperScreen({
@@ -43,7 +43,6 @@ export function PaperScreen({
             hitSlop={8}
             style={[styles.wide, styles.credit]}
           >
-            {/* TODO: 크레딧 아이콘 (시안 Icon-credit) 받으면 교체 */}
             <Image source={CREDIT} style={styles.creditIcon} contentFit="contain" />
             <Text style={styles.creditText}>{credits ?? '–'}회</Text>
           </Pressable>
@@ -77,8 +76,9 @@ const styles = StyleSheet.create({
   wide: { width: 60, height: 23, justifyContent: 'center' },
   closeSide: { alignItems: 'flex-end' },
   credit: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 6 },
-  creditIcon: { width: 21, height: 21 },
-  creditText: { fontFamily: font.hand, fontSize: 14, color: paper.ink },
+  // 시안 Icon-credit 54×23: 그림 18.75×17.25 + 손글씨 18
+  creditIcon: { width: 24, height: 23 },
+  creditText: { fontFamily: font.hand, fontSize: 16, color: paper.ink },
   title: { fontFamily: font.hand, fontSize: 18, color: paper.ink, textAlign: 'center' },
   small: { fontFamily: font.hand, fontSize: 14, color: paper.ink },
   accent: { color: paper.accent },

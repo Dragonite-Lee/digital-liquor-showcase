@@ -2,7 +2,6 @@ import type React from 'react';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Svg, { Circle, Line } from 'react-native-svg';
 
 import { HandIcon } from '@/components/HandIcon';
 import { CATEGORIES, type CategoryId, categoryLabel } from '@/lib/categories';
@@ -24,7 +23,48 @@ export const dayText = (ms: number) => {
 
 const SIZE = 50;
 
-/** 원본(빗금 원) + 테마 넷. 고른 동그라미는 진한 테두리. 고른 걸 다시 누르면 원본으로. */
+// 시안 동그라미 그림 (고른 것은 테두리·그림자 포함이라 조금 크다: 106×104 @2x)
+const DOTS: Record<ThemeId | 'original', { on: number; off: number }> = {
+  original: { on: require('../../../assets/ui/theme-dots/original-on.png'), off: require('../../../assets/ui/theme-dots/original.png') },
+  watercolor: { on: require('../../../assets/ui/theme-dots/watercolor-on.png'), off: require('../../../assets/ui/theme-dots/watercolor.png') },
+  monet: { on: require('../../../assets/ui/theme-dots/monet-on.png'), off: require('../../../assets/ui/theme-dots/monet.png') },
+  vangogh: { on: require('../../../assets/ui/theme-dots/vangogh-on.png'), off: require('../../../assets/ui/theme-dots/vangogh.png') },
+  crayon: { on: require('../../../assets/ui/theme-dots/crayon-on.png'), off: require('../../../assets/ui/theme-dots/crayon.png') },
+};
+
+function Dot({
+  kind,
+  label,
+  on,
+  busy,
+  onPress,
+}: {
+  kind: ThemeId | 'original';
+  label: string;
+  on: boolean;
+  busy?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on, busy }}
+      hitSlop={6}
+      style={({ pressed }) => [styles.dot, pressed && styles.pressed]}
+    >
+      <Image source={on ? DOTS[kind].on : DOTS[kind].off} style={on ? styles.dotOn : styles.dotOff} contentFit="contain" />
+      {busy && (
+        <View style={styles.busy}>
+          <ActivityIndicator color={paper.cream} size="small" />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** 원본 + 테마 넷. 고른 걸 다시 누르면 원본으로. */
 export function ThemeRow({
   value,
   busy,
@@ -36,41 +76,17 @@ export function ThemeRow({
 }) {
   return (
     <View style={styles.row}>
-      <Pressable
-        onPress={() => onSelect(null)}
-        accessibilityRole="button"
-        accessibilityLabel="원본"
-        accessibilityState={{ selected: value === null }}
-        hitSlop={6}
-        style={({ pressed }) => [styles.dot, pressed && styles.pressed]}
-      >
-        <Svg width={SIZE} height={SIZE}>
-          <Circle cx={25} cy={25} r={24} fill="rgba(255,255,255,0.45)" stroke={paper.ink} strokeOpacity={value === null ? 1 : 0.5} strokeWidth={value === null ? 2 : 1} />
-          <Line x1={42} y1={8} x2={8} y2={42} stroke={paper.ink} strokeOpacity={0.6} strokeWidth={1.5} />
-        </Svg>
-      </Pressable>
-      {THEMES.map((t) => {
-        const on = value === t.id;
-        return (
-          <Pressable
-            key={t.id}
-            onPress={() => onSelect(on ? null : t.id)}
-            accessibilityRole="button"
-            accessibilityLabel={`${t.label} 테마`}
-            accessibilityState={{ selected: on, busy: busy === t.id }}
-            hitSlop={6}
-            style={({ pressed }) => [styles.dot, on ? styles.dotOn : styles.dotOff, pressed && styles.pressed]}
-          >
-            {/* 견본은 3:4 그림이라 위쪽(병 머리)부터 원 안에 */}
-            <Image source={t.preview} style={styles.dotImage} contentFit="cover" />
-            {busy === t.id && (
-              <View style={styles.busy}>
-                <ActivityIndicator color={paper.cream} size="small" />
-              </View>
-            )}
-          </Pressable>
-        );
-      })}
+      <Dot kind="original" label="원본" on={value === null} onPress={() => onSelect(null)} />
+      {THEMES.map((t) => (
+        <Dot
+          key={t.id}
+          kind={t.id}
+          label={`${t.label} 테마`}
+          on={value === t.id}
+          busy={busy === t.id}
+          onPress={() => onSelect(value === t.id ? null : t.id)}
+        />
+      ))}
     </View>
   );
 }
@@ -267,11 +283,11 @@ const SHOWN = 4.5; // 펼쳤을 때 보이는 이름표 수 (나머지는 스크
 const styles = StyleSheet.create({
   pressed: { opacity: 0.5 },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
-  dot: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, overflow: 'hidden' },
-  dotOn: { borderWidth: 2, borderColor: paper.ink },
-  dotOff: { borderWidth: 1, borderColor: 'rgba(65,56,54,0.5)', opacity: 0.7 },
-  dotImage: { width: '100%', height: SIZE * 1.333 },
+  dot: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
+  dotOn: { width: 53, height: 52 },
+  dotOff: { width: SIZE, height: SIZE },
   busy: {
+    borderRadius: SIZE / 2,
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
