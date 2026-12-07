@@ -2,7 +2,7 @@ import type React from 'react';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Keyboard, Platform, Pressable, type ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { HandIcon } from '@/components/HandIcon';
 import { CATEGORIES, type CategoryId } from '@/lib/categories';
@@ -406,4 +406,24 @@ export function paintMessage(error: string | null | undefined, limitHit?: boolea
   if (!error) return null;
   if (limitHit) return error;
   return `그리지 못했어요. 잠시 뒤 다시 눌러 주세요.${__DEV__ ? `\n개발용 — ${error}` : ''}`;
+}
+
+/**
+ * 이름·기록을 고칠 때: 키보드가 올라오면 저장 버튼 줄은 키보드 바로 위로 붙고(아래 여백 줄임),
+ * 화면은 맨 아래로 스크롤해서 기록 카드가 버튼 줄 위에 통째로 보이게 한다.
+ */
+export function useKeyboardLift() {
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setOpen(true));
+    const shown = Keyboard.addListener('keyboardDidShow', () => scroll.current?.scrollToEnd({ animated: true }));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      shown.remove();
+      hide.remove();
+    };
+  }, []);
+  return { scroll, keyboardOpen: open };
 }

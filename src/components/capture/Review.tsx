@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { paintMessage, RecordCard, SaveBar, ThemeInfo, ThemeRow } from '@/components/bottle/archive';
+import { paintMessage, RecordCard, SaveBar, ThemeInfo, ThemeRow, useKeyboardLift } from '@/components/bottle/archive';
 import { PaperScreen, SmallText } from '@/components/bottle/parts';
 import { CreditSheet } from '@/components/themes/CreditSheet';
 import { illustrateEnabled } from '@/lib/illustrate';
@@ -23,6 +23,7 @@ const HINT: Record<GuessState, string> = {
 /** 찍은 병을 확인하고 테마·이름·주종·기록을 정해 담는 단계 (병 상세와 같은 "술병 진열하기" 화면) */
 export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; onSaved: () => void }) {
   const insets = useSafeAreaInsets();
+  const { scroll, keyboardOpen } = useKeyboardLift();
   const { draft, guess } = capture;
   const reading = guess === 'reading';
   const credits = useCellar((s) => s.credits);
@@ -42,7 +43,7 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
   return (
     <PaperScreen title="술병 진열하기" onClose={() => router.back()} credits={credits} onCredits={() => setSheet(true)}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.stage}>
             <Image
               source={{ uri: shown.uri }}
@@ -99,7 +100,7 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
           </View>
         </ScrollView>
         <SaveBar
-          bottom={insets.bottom + 16}
+          bottom={keyboardOpen ? 12 : insets.bottom + 16}
           saving={capture.saving}
           onSave={async () => {
             if (await capture.save()) onSaved();

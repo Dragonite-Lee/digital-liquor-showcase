@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Image } from 'expo-image';
 
-import { paintMessage, RecordCard, SaveBar, ThemeInfo, ThemeRow } from '@/components/bottle/archive';
+import { paintMessage, RecordCard, SaveBar, ThemeInfo, ThemeRow, useKeyboardLift } from '@/components/bottle/archive';
 import { PaperScreen } from '@/components/bottle/parts';
 import { CreditSheet } from '@/components/themes/CreditSheet';
 import { DailyLimitError, illustrateBottle, illustrateEnabled } from '@/lib/illustrate';
@@ -19,6 +19,7 @@ import { font, paper } from '@/theme';
 export default function BottleDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const { scroll, keyboardOpen } = useKeyboardLift();
   const bottle = useCellar((s) => s.bottles.find((b) => b.id === id));
   const update = useCellar((s) => s.update);
   const showTheme = useCellar((s) => s.showTheme);
@@ -112,7 +113,7 @@ export default function BottleDetail() {
   return (
     <PaperScreen title="술병 진열하기" onClose={() => router.back()} credits={credits} onCredits={() => setSheet(true)}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.stage}>
             <Image
               source={{ uri: shownUri }}
@@ -159,7 +160,7 @@ export default function BottleDetail() {
             />
           </View>
         </ScrollView>
-        <SaveBar bottom={insets.bottom + 16} onSave={save} disabled={!changed} onDelete={confirmRemove} />
+        <SaveBar bottom={keyboardOpen ? 12 : insets.bottom + 16} onSave={save} disabled={!changed} onDelete={confirmRemove} />
       </KeyboardAvoidingView>
       <CreditSheet visible={sheet} onClose={() => setSheet(false)} />
     </PaperScreen>
