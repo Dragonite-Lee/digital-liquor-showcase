@@ -1,11 +1,10 @@
 import type React from 'react';
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRef } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { HandIcon } from '@/components/HandIcon';
-import { CATEGORIES, type CategoryId, categoryLabel } from '@/lib/categories';
+import { CATEGORIES, type CategoryId } from '@/lib/categories';
 import { THEMES, themeOf, type ThemeId } from '@/lib/themes';
 import { font, paper } from '@/theme';
 
@@ -31,6 +30,9 @@ export const dayText = (ms: number) => {
 };
 
 const SIZE = 50;
+const PLATE_W = 90;
+const PLATE_GAP = 6;
+const STRIP_PAD = 12;
 
 // 시안 동그라미 그림 (고른 것은 테두리·그림자 포함이라 조금 크다: 106×104 @2x)
 const DOTS: Record<ThemeId | 'original', { on: number; off: number }> = {
@@ -153,7 +155,7 @@ export function ThemeInfo({
   );
 }
 
-/** 종이 카드: 병 이름(연필로 고치기) · 기록 · 담은 날 · 주종 이름표(누르면 고르는 시트) */
+/** 종이 카드: 병 이름(연필로 고치기) · 기록 · 담은 날 · 주종 이름표 가로 줄 */
 export function RecordCard({
   name,
   onName,
@@ -174,12 +176,13 @@ export function RecordCard({
   onMemo: (v: string) => void;
   date: number;
   category: CategoryId;
-  /** false면 이름표에 "주종" */
+  /** false면 아직 안 고른 것: 모든 이름표를 같은 밝기로 */
   categorySet?: boolean;
   onCategory: (id: CategoryId) => void;
 }) {
   const nameInput = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [open, setOpen] = useState(false);
+  const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const centered = useRef(false);
 
   return (
     <View style={styles.card}>
@@ -220,74 +223,41 @@ export function RecordCard({
         <Text style={styles.date}>{dayText(date)}</Text>
       </View>
 
-      <View style={styles.plateArea}>
-        <Pressable
-          onPress={() => setOpen((v) => !v)}
-          accessibilityRole="button"
-          accessibilityLabel={`주종 ${categorySet ? categoryLabel(category) : '고르기'}`}
-          accessibilityState={{ expanded: open }}
-          hitSlop={8}
-          style={styles.plate}
-        >
-          <Image source={PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
-          <Text style={styles.plateLabel}>{categorySet ? categoryLabel(category) : '주종'}</Text>
-          <Text style={[styles.chev, open && styles.chevOpen]}>∨</Text>
-        </Pressable>
-        <CategorySheet
-          visible={open}
-          value={categorySet ? category : null}
-          onClose={() => setOpen(false)}
-          onPick={(id) => {
-            onCategory(id);
-            setOpen(false);
-          }}
-        />
-      </View>
+      {/* 주종: 이름표 가로 줄. 고른 건 진하게, 처음엔 고른 이름표가 가운데 오게 */}
+      <ScrollView
+        ref={strip}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.strip}
+        contentContainerStyle={styles.stripInner}
+        onLayout={(e) => {
+          if (centered.current) return;
+          centered.current = true;
+          const i = CATEGORIES.findIndex((c) => c.id === category);
+          if (!categorySet || i < 0) return;
+          const x = STRIP_PAD + i * (PLATE_W + PLATE_GAP) + PLATE_W / 2 - e.nativeEvent.layout.width / 2;
+          strip.current?.scrollTo({ x: Math.max(0, x), animated: false });
+        }}
+      >
+        {CATEGORIES.map((c) => {
+          const on = categorySet && c.id === category;
+          return (
+            <Pressable
+              key={c.id}
+              onPress={() => onCategory(c.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`주종 ${c.label}`}
+              accessibilityState={{ selected: on }}
+              hitSlop={{ top: 8, bottom: 8 }}
+              style={({ pressed }) => [styles.plate, categorySet && !on && styles.plateOff, pressed && styles.pressed]}
+            >
+              <Image source={on ? PLATE_ON : PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
+              <Text style={styles.plateLabel}>{c.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
-  );
-}
-
-/** 주종 고르기: 아래에서 올라오는 시트에 이름표를 3줄씩 (스크롤 없이 한눈에) */
-function CategorySheet({
-  visible,
-  value,
-  onClose,
-  onPick,
-}: {
-  visible: boolean;
-  value: CategoryId | null;
-  onClose: () => void;
-  onPick: (id: CategoryId) => void;
-}) {
-  const insets = useSafeAreaInsets();
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.handle} />
-        <Text style={styles.sheetTitle} accessibilityRole="header">
-          주종을 골라 주세요
-        </Text>
-        <View style={styles.grid}>
-          {CATEGORIES.map((c) => {
-            const on = c.id === value;
-            return (
-              <Pressable
-                key={c.id}
-                onPress={() => onPick(c.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                hitSlop={4}
-                style={({ pressed }) => [styles.bigPlate, !on && value !== null && styles.plateOff, pressed && styles.pressed]}
-              >
-                <Image source={on ? PLATE_ON : PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
-                <Text style={styles.bigPlateLabel}>{c.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -360,27 +330,12 @@ const styles = StyleSheet.create({
   memo: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, padding: 0, margin: 0 },
   date: { fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, textAlign: 'right' },
 
-  plateArea: { position: 'absolute', top: 140, left: 0, right: 0, alignItems: 'center' },
-  plate: { width: 90, height: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  plateLabel: { fontFamily: font.hand, fontSize: 13, color: '#000000' },
-  chev: { fontFamily: font.hand, fontSize: 11, color: '#000000' },
-  chevOpen: { transform: [{ rotate: '180deg' }] },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: {
-    backgroundColor: paper.cream,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    gap: 20,
-  },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#C2C2C2', marginTop: 8, marginBottom: -8 },
-  sheetTitle: { fontFamily: font.sansMedium, fontSize: 18, lineHeight: 29, letterSpacing: -0.36, color: paper.ink },
-  // 이름표 99×22 (진열장 칩 1.1배), 3개씩
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 12, rowGap: 14, maxWidth: 99 * 3 + 12 * 2 },
-  bigPlate: { width: 99, height: 22, alignItems: 'center', justifyContent: 'center' },
+  // 이름표 90×20, 사이 6 (홈 필터와 같은 크기)
+  strip: { position: 'absolute', top: 140, left: 0, right: 0, height: 20 },
+  stripInner: { paddingHorizontal: STRIP_PAD, gap: PLATE_GAP },
+  plate: { width: PLATE_W, height: 20, alignItems: 'center', justifyContent: 'center' },
   plateOff: { opacity: 0.6 },
-  bigPlateLabel: { fontFamily: font.hand, fontSize: 15, color: '#000000' },
+  plateLabel: { fontFamily: font.hand, fontSize: 13, color: '#000000' },
 
   bar: { paddingHorizontal: 15, paddingTop: 8, gap: 12, alignItems: 'stretch' },
   save: { paddingVertical: 12, paddingHorizontal: 16, minHeight: 49, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.ink },
