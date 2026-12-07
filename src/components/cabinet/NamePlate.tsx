@@ -27,7 +27,7 @@ export const NamePlate = memo(function NamePlate({ name, width, height = width /
       <Text
         style={[
           styles.name,
-          { fontSize: size, lineHeight: fitsOne ? undefined : size * 1.08, letterSpacing: -0.02 * size, paddingHorizontal: pad },
+          { fontSize: size, lineHeight: fitsOne ? undefined : size * 0.9, letterSpacing: -0.02 * size, paddingHorizontal: pad },
         ]}
         numberOfLines={fitsOne ? 1 : 2}
         adjustsFontSizeToFit
