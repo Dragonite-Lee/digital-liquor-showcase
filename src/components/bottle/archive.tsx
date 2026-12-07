@@ -196,6 +196,9 @@ export function RecordCard({
             placeholderTextColor={paper.ink}
             style={styles.name}
             accessibilityLabel="병 이름"
+            // 긴 이름은 두 줄까지 보이고 카드가 그만큼 길어진다. 줄바꿈 키는 완료로.
+            multiline
+            scrollEnabled={false}
             returnKeyType="done"
             submitBehavior="blurAndSubmit"
           />
@@ -371,16 +374,17 @@ const styles = StyleSheet.create({
   applyDone: { opacity: 0.5 },
   applyLabel: { fontFamily: font.sansSemiBold, fontSize: 12, letterSpacing: -0.24, color: paper.cream },
 
-  card: { height: 172 },
+  // 시안 172. 이름이 두 줄이면 한 줄만큼 길어진다
+  card: { minHeight: 172 },
   // 종이 그림의 찢긴 가장자리(좌우 6·위 9·아래 7pt) 안쪽으로 12씩
-  cardText: { flex: 1, paddingTop: 21, paddingHorizontal: 18, paddingBottom: 51, gap: 8 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 24 },
-  name: { flex: 1, minWidth: 0, fontFamily: font.sansMedium, fontSize: 14, lineHeight: 22.4, letterSpacing: -0.28, color: paper.ink, padding: 0, margin: 0 },
-  memo: { flex: 1, fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, padding: 0, margin: 0 },
+  cardText: { paddingTop: 21, paddingHorizontal: 18, paddingBottom: 51, gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 24 },
+  name: { flex: 1, minWidth: 0, maxHeight: 22.4 * 2, fontFamily: font.sansMedium, fontSize: 14, lineHeight: 22.4, letterSpacing: -0.28, color: paper.ink, padding: 0, margin: 0 },
+  memo: { height: 20.8 * 2, fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, padding: 0, margin: 0 },
   date: { fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, textAlign: 'right' },
 
   // 이름표 90×20, 사이 6 (홈 필터와 같은 크기)
-  dial: { position: 'absolute', top: 129, left: 6, right: 6, height: 28 },
+  dial: { position: 'absolute', bottom: 15, left: 6, right: 6, height: 28 },
   dialInner: { gap: PLATE_GAP, alignItems: 'center' },
   plate: { width: PLATE_W, height: 20, alignItems: 'center', justifyContent: 'center' },
   plateLabel: { fontFamily: font.hand, fontSize: 13, color: '#000000' },
