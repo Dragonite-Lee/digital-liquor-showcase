@@ -1,7 +1,8 @@
 import type React from 'react';
 import { Image } from 'expo-image';
-import { useRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { HandIcon } from '@/components/HandIcon';
 import { CATEGORIES, type CategoryId } from '@/lib/categories';
@@ -32,7 +33,7 @@ export const dayText = (ms: number) => {
 const SIZE = 50;
 const PLATE_W = 90;
 const PLATE_GAP = 6;
-const STRIP_PAD = 12;
+const STEP = PLATE_W + PLATE_GAP;
 
 // 시안 동그라미 그림 (고른 것은 테두리·그림자 포함이라 조금 크다: 106×104 @2x)
 const DOTS: Record<ThemeId | 'original', { on: number; off: number }> = {
@@ -181,8 +182,6 @@ export function RecordCard({
   onCategory: (id: CategoryId) => void;
 }) {
   const nameInput = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const centered = useRef(false);
 
   return (
     <View style={styles.card}>
@@ -223,41 +222,90 @@ export function RecordCard({
         <Text style={styles.date}>{dayText(date)}</Text>
       </View>
 
-      {/* 주종: 이름표 가로 줄. 고른 건 진하게, 처음엔 고른 이름표가 가운데 오게 */}
-      <ScrollView
-        ref={strip}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.strip}
-        contentContainerStyle={styles.stripInner}
-        onLayout={(e) => {
-          if (centered.current) return;
-          centered.current = true;
-          const i = CATEGORIES.findIndex((c) => c.id === category);
-          if (!categorySet || i < 0) return;
-          const x = STRIP_PAD + i * (PLATE_W + PLATE_GAP) + PLATE_W / 2 - e.nativeEvent.layout.width / 2;
-          strip.current?.scrollTo({ x: Math.max(0, x), animated: false });
-        }}
-      >
-        {CATEGORIES.map((c) => {
-          const on = categorySet && c.id === category;
-          return (
+      <CategoryDial value={category} set={categorySet} onChange={onCategory} />
+    </View>
+  );
+}
+
+/**
+ * 주종 다이얼: 아이폰 카메라 모드 고르기처럼 넘기면 가운데 이름표에 딱 멈추고 그게 골라진다.
+ * 가운데는 진한 이름표로 조금 크게, 양옆은 멀어질수록 작고 흐리게. 이름표를 눌러도 가운데로 온다.
+ */
+function CategoryDial({ value, set, onChange }: { value: CategoryId; set: boolean; onChange: (id: CategoryId) => void }) {
+  const x = useRef(new Animated.Value(0)).current;
+  const list = useRef<React.ComponentRef<typeof Animated.ScrollView>>(null);
+  const [width, setWidth] = useState(0);
+  const start = Math.max(0, CATEGORIES.findIndex((c) => c.id === value));
+  // 가운데 있는 이름표 (아직 안 골랐으면 손대기 전까지 -1: 진한 이름표 없음)
+  const [active, setActive] = useState(set ? start : -1);
+  const touched = useRef(set);
+  const placed = useRef(false);
+
+  const activeRef = useRef(active);
+  const change = useRef(onChange);
+  change.current = onChange;
+
+  useEffect(() => {
+    const id = x.addListener(({ value: v }) => {
+      if (!touched.current) return;
+      const i = Math.min(CATEGORIES.length - 1, Math.max(0, Math.round(v / STEP)));
+      if (activeRef.current === i) return;
+      activeRef.current = i;
+      setActive(i);
+      if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+      change.current(CATEGORIES[i].id);
+    });
+    return () => x.removeListener(id);
+  }, [x]);
+
+  const side = Math.max(0, (width - PLATE_W) / 2);
+
+  return (
+    <Animated.ScrollView
+      ref={list}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      snapToInterval={STEP}
+      decelerationRate="fast"
+      style={styles.dial}
+      contentContainerStyle={[styles.dialInner, { paddingHorizontal: side }]}
+      scrollEventThrottle={16}
+      onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
+      onScrollBeginDrag={() => {
+        touched.current = true;
+      }}
+      onLayout={(e) => {
+        setWidth(e.nativeEvent.layout.width);
+        if (placed.current) return;
+        placed.current = true;
+        requestAnimationFrame(() => list.current?.scrollTo({ x: start * STEP, animated: false }));
+      }}
+    >
+      {CATEGORIES.map((c, i) => {
+        const range = [(i - 2) * STEP, (i - 1) * STEP, i * STEP, (i + 1) * STEP, (i + 2) * STEP];
+        const scale = x.interpolate({ inputRange: range, outputRange: [0.8, 0.9, 1.1, 0.9, 0.8], extrapolate: 'clamp' });
+        const opacity = x.interpolate({ inputRange: range, outputRange: [0.25, 0.55, 1, 0.55, 0.25], extrapolate: 'clamp' });
+        const on = i === active;
+        return (
+          <Animated.View key={c.id} style={{ transform: [{ scale }], opacity }}>
             <Pressable
-              key={c.id}
-              onPress={() => onCategory(c.id)}
+              onPress={() => {
+                touched.current = true;
+                list.current?.scrollTo({ x: i * STEP, animated: true });
+              }}
               accessibilityRole="button"
               accessibilityLabel={`주종 ${c.label}`}
               accessibilityState={{ selected: on }}
               hitSlop={{ top: 8, bottom: 8 }}
-              style={({ pressed }) => [styles.plate, categorySet && !on && styles.plateOff, pressed && styles.pressed]}
+              style={styles.plate}
             >
               <Image source={on ? PLATE_ON : PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
               <Text style={styles.plateLabel}>{c.label}</Text>
             </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
+          </Animated.View>
+        );
+      })}
+    </Animated.ScrollView>
   );
 }
 
@@ -331,10 +379,9 @@ const styles = StyleSheet.create({
   date: { fontFamily: font.sans, fontSize: 13, lineHeight: 20.8, letterSpacing: -0.26, color: paper.ink, opacity: 0.8, textAlign: 'right' },
 
   // 이름표 90×20, 사이 6 (홈 필터와 같은 크기)
-  strip: { position: 'absolute', top: 140, left: 0, right: 0, height: 20 },
-  stripInner: { paddingHorizontal: STRIP_PAD, gap: PLATE_GAP },
+  dial: { position: 'absolute', top: 136, left: 0, right: 0, height: 28 },
+  dialInner: { gap: PLATE_GAP, alignItems: 'center' },
   plate: { width: PLATE_W, height: 20, alignItems: 'center', justifyContent: 'center' },
-  plateOff: { opacity: 0.6 },
   plateLabel: { fontFamily: font.hand, fontSize: 13, color: '#000000' },
 
   bar: { paddingHorizontal: 15, paddingTop: 8, gap: 12, alignItems: 'stretch' },
