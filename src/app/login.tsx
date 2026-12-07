@@ -181,7 +181,9 @@ export default function Login() {
             </Text>
             {gift > 0 && <Text style={styles.sub}>테마 크레딧 {gift}회를 받았어요</Text>}
           </View>
-          <CreditCard count={credits} onCharge={() => setSheet(true)} />
+          <View style={styles.cardSlot}>
+            <CreditCard count={credits} onCharge={() => setSheet(true)} />
+          </View>
           <View style={styles.bottom}>
             <Pressable
               onPress={confirmSignOut}
@@ -206,7 +208,9 @@ export default function Login() {
               앱 삭제 시 이미지 및 남은 크레딧이{'\n'}저장되지 않습니다
             </Text>
           </View>
-          <CreditCard count={credits} onCharge={() => setSheet(true)} />
+          <View style={styles.cardSlot}>
+            <CreditCard count={credits} onCharge={() => setSheet(true)} />
+          </View>
           <View style={styles.bottom}>
             <SocialButtons apple={apple} busy={busy} onPress={run} />
             <Pressable onPress={close} accessibilityRole="button" hitSlop={12}>
@@ -231,6 +235,8 @@ const styles = StyleSheet.create({
   message: { alignItems: 'center', gap: 11, marginTop: 40, marginBottom: 32, paddingHorizontal: 40 },
   lead: { fontFamily: font.sansMedium, fontSize: 18, lineHeight: 29, letterSpacing: -0.36, color: paper.ink, textAlign: 'center' },
   sub: { fontFamily: font.sans, fontSize: 14, lineHeight: 17, letterSpacing: -0.28, color: paper.ink, opacity: 0.8, textAlign: 'center' },
+  // 크레딧 카드는 위 안내 문구와 아래 버튼 사이 가운데
+  cardSlot: { flex: 1, justifyContent: 'center' },
   bottom: { marginTop: 'auto', paddingHorizontal: 15, gap: 20, alignItems: 'center' },
   primary: {
     alignSelf: 'stretch',

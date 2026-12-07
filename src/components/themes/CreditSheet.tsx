@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Dimensions, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreditThumb } from '@/components/account/CreditCard';
@@ -25,6 +25,28 @@ export function CreditSheet({ visible, onClose }: Props) {
     if (visible) storePrices().then(setPrices);
   }, [visible]);
 
+  // 어두운 배경은 바로 깔리고(짧게 페이드), 시트만 아래에서 올라온다. 닫을 땐 시트가 내려간 뒤 배경이 걷힌다.
+  const [mounted, setMounted] = useState(visible);
+  const dim = useRef(new Animated.Value(0)).current;
+  const slide = useRef(new Animated.Value(Dimensions.get('window').height)).current;
+  useEffect(() => {
+    const off = Dimensions.get('window').height;
+    if (visible) {
+      setMounted(true);
+      slide.setValue(off);
+      Animated.parallel([
+        Animated.timing(dim, { toValue: 1, duration: 120, useNativeDriver: true }),
+        Animated.timing(slide, { toValue: 0, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      ]).start();
+    } else if (mounted) {
+      Animated.sequence([
+        Animated.timing(slide, { toValue: off, duration: 240, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(dim, { toValue: 0, duration: 120, useNativeDriver: true }),
+      ]).start(({ finished }) => finished && setMounted(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
   const buy = async (pack: Pack) => {
     setBuying(pack.id);
     try {
@@ -35,9 +57,11 @@ export function CreditSheet({ visible, onClose }: Props) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+      <Animated.View style={[styles.backdrop, { opacity: dim }]}>
+        <Pressable style={styles.fill} onPress={onClose} accessibilityLabel="닫기" />
+      </Animated.View>
+      <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 16, transform: [{ translateY: slide }] }]}>
         <View style={styles.handle} />
         <Text style={styles.title} accessibilityRole="header">
           테마 크레딧 충전하기
@@ -73,14 +97,19 @@ export function CreditSheet({ visible, onClose }: Props) {
         <Pressable onPress={onClose} accessibilityRole="button" hitSlop={10}>
           <Text style={styles.later}>다음에 구매할래요</Text>
         </Pressable>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
+  fill: { flex: 1 },
   sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: paper.cream,
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,

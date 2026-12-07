@@ -64,13 +64,21 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: paper.bg } }}>
           <Stack.Screen name="index" />
-          <Stack.Screen name="cabinet" options={{ animation: 'fade' }} />
+          {/* 진열장·마이페이지: 오른쪽에서 밀려 들어오고, 나갈 땐 오른쪽으로 */}
+          <Stack.Screen name="cabinet" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen
             name="capture"
             options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: color.glass } }}
           />
           <Stack.Screen name="bottle/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="login" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen
+            name="login"
+            // 첫 실행 환영 화면은 밀어서 닫지 못하게 (버튼으로만)
+            options={({ route }) => ({
+              animation: 'slide_from_right',
+              gestureEnabled: !(route.params as { welcome?: string } | undefined)?.welcome,
+            })}
+          />
         </Stack>
         {intro && <Intro onDone={afterIntro} />}
       </SafeAreaProvider>
