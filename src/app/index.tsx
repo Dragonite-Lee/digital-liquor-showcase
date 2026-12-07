@@ -110,7 +110,6 @@ export default function Home() {
           style={({ pressed }) => [styles.side, pressed && styles.pressed]}
         >
           <Image source={CABINET} style={styles.cabinetIcon} contentFit="contain" />
-          <Text style={styles.sideLabel}>진열장</Text>
         </Pressable>
 
         <Pressable
@@ -178,9 +177,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   side: { width: 72, alignItems: 'center' },
-  cabinetIcon: { width: 48, height: 48, marginBottom: -4 },
-  sideLabel: { fontFamily: font.hand, fontSize: 16, color: paper.ink },
-  mypageIcon: { width: 56.5, height: 51.5 },
+  // 글자 없는 아이콘만 (시안: 진열장 44×32, 마이페이지 40×33)
+  cabinetIcon: { width: 44, height: 32 },
+  mypageIcon: { width: 40, height: 33 },
   shutter: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center' },
   shutterArt: { width: 72, height: 72 },
   pressed: { opacity: 0.6 },

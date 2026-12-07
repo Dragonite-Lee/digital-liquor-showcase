@@ -316,11 +316,14 @@ function CategoryDial({ value, set, onChange }: { value: CategoryId; set: boolea
 export function SaveBar({
   onSave,
   saving,
+  disabled,
   onDelete,
   bottom,
 }: {
   onSave: () => void;
   saving?: boolean;
+  /** 바뀐 게 없으면 저장 버튼을 흐리게(50%) 막는다 */
+  disabled?: boolean;
   onDelete: () => void;
   bottom: number;
 }) {
@@ -328,9 +331,10 @@ export function SaveBar({
     <View style={[styles.bar, { paddingBottom: bottom }]}>
       <Pressable
         onPress={onSave}
-        disabled={saving}
+        disabled={saving || disabled}
         accessibilityRole="button"
-        style={({ pressed }) => [styles.save, (pressed || saving) && styles.pressed]}
+        accessibilityState={{ disabled: !!(saving || disabled) }}
+        style={({ pressed }) => [styles.save, disabled && styles.saveOff, (pressed || saving) && styles.pressed]}
       >
         {saving ? <ActivityIndicator color={paper.cream} /> : <Text style={styles.saveLabel}>저장</Text>}
       </Pressable>
@@ -389,8 +393,9 @@ const styles = StyleSheet.create({
   plate: { width: PLATE_W, height: 20, alignItems: 'center', justifyContent: 'center' },
   plateLabel: { fontFamily: font.hand, fontSize: 13, color: '#000000' },
 
-  bar: { paddingHorizontal: 15, paddingTop: 8, gap: 12, alignItems: 'stretch' },
+  bar: { paddingHorizontal: 15, paddingTop: 8, gap: 24, alignItems: 'stretch' },
   save: { paddingVertical: 12, paddingHorizontal: 16, minHeight: 49, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.ink },
+  saveOff: { opacity: 0.5 },
   saveLabel: { fontFamily: font.sansSemiBold, fontSize: 18, letterSpacing: -0.36, color: paper.cream },
   deleteHit: { alignSelf: 'stretch', alignItems: 'center' },
   delete: { fontFamily: font.sansMedium, fontSize: 16, lineHeight: 19.2, letterSpacing: -0.32, color: paper.ink, opacity: 0.6 },

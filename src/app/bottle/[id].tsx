@@ -80,9 +80,16 @@ export default function BottleDetail() {
     setChosen(theme);
   };
 
+  const shownTheme = chosen && drawn.includes(chosen) ? chosen : null;
+  const changed =
+    form.name !== (bottle.name ?? '') ||
+    form.memo !== (bottle.memo ?? '') ||
+    form.category !== bottle.category ||
+    shownTheme !== (bottle.theme ?? null);
+
   const save = () => {
     update(bottle.id, form);
-    showTheme(bottle.id, chosen && drawn.includes(chosen) ? chosen : null);
+    showTheme(bottle.id, shownTheme);
     router.back();
   };
 
@@ -152,7 +159,7 @@ export default function BottleDetail() {
             />
           </View>
         </ScrollView>
-        <SaveBar bottom={insets.bottom + 16} onSave={save} onDelete={confirmRemove} />
+        <SaveBar bottom={insets.bottom + 16} onSave={save} disabled={!changed} onDelete={confirmRemove} />
       </KeyboardAvoidingView>
       <CreditSheet visible={sheet} onClose={() => setSheet(false)} />
     </PaperScreen>

@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   sub: { fontFamily: font.sans, fontSize: 14, lineHeight: 17, letterSpacing: -0.28, color: paper.ink, opacity: 0.8, textAlign: 'center' },
   // 크레딧 카드는 위 안내 문구와 아래 버튼 사이 가운데
   cardSlot: { flex: 1, justifyContent: 'center' },
-  bottom: { marginTop: 'auto', paddingHorizontal: 15, gap: 20, alignItems: 'center' },
+  bottom: { marginTop: 'auto', paddingHorizontal: 15, gap: 24, alignItems: 'center' },
   primary: {
     alignSelf: 'stretch',
     height: 48,
