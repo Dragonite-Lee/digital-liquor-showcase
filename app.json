@@ -3,7 +3,7 @@
     "name": "호가술병",
     "slug": "digital-liquor-showcase",
     "scheme": "suljang",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,7 +18,8 @@
           "ko"
         ],
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "1"
     },
     "android": {
       "package": "kr.dragonite.suljang",
