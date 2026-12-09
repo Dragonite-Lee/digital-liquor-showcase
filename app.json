@@ -19,7 +19,8 @@
         ],
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "1"
+      "buildNumber": "1",
+      "appleTeamId": "F25F4Y8FR3"
     },
     "android": {
       "package": "kr.dragonite.suljang",
