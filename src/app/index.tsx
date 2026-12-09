@@ -1,7 +1,8 @@
+import { useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +15,7 @@ import { font, paper, space } from '@/theme';
 const PAPER = require('../../assets/ui/paper.png');
 const CAMERA = require('../../assets/ui/camera.png');
 const CABINET = require('../../assets/ui/cabinet.png');
-/** 아이콘과 "마이페이지" 글자가 한 장 (113×103, 2배) */
+/** 마이페이지 아이콘 (글자 없음) */
 const MYPAGE = require('../../assets/ui/icon-mypage.png');
 
 /** 앱 이름 (홈 제목) */
@@ -24,6 +25,22 @@ const openBottle = (id: string) => router.push({ pathname: '/bottle/[id]', param
 
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const [camera, askCamera] = useCameraPermissions();
+
+  // 카메라 버튼: 권한이 없으면 화면을 옮기지 않고 그 자리에서 iOS 기본 권한 팝업을 띄운다.
+  // 허용하면 바로 촬영 화면으로. 예전에 거절해서 다시 물을 수 없으면 설정으로 안내한다.
+  const openCamera = async () => {
+    if (camera?.granted) return router.push('/capture');
+    if (camera && !camera.canAskAgain) {
+      Alert.alert('카메라 권한이 꺼져 있어요', '설정에서 카메라를 켜면 술병을 찍을 수 있어요.', [
+        { text: '취소', style: 'cancel' },
+        { text: '설정 열기', onPress: () => Linking.openSettings() },
+      ]);
+      return;
+    }
+    const next = await askCamera();
+    if (next.granted) router.push('/capture');
+  };
   const bottles = useCellar((s) => s.bottles);
   const filter = useCellar((s) => s.filter);
   const justAdded = useCellar((s) => s.justAdded);
@@ -113,7 +130,7 @@ export default function Home() {
         </Pressable>
 
         <Pressable
-          onPress={() => router.push('/capture')}
+          onPress={openCamera}
           accessibilityRole="button"
           accessibilityLabel="술병 찍기"
           style={({ pressed }) => [styles.shutter, pressed && styles.pressed]}
