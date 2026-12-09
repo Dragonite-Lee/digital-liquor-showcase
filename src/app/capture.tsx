@@ -3,14 +3,14 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useRef } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { HandIcon } from '@/components/HandIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Review } from '@/components/capture/Review';
 import { useCapture } from '@/lib/useCapture';
-import { color, font, paper, space } from '@/theme';
+import { font, paper, space } from '@/theme';
 
 const SHUTTER = require('../../assets/ui/button-camera.png');
 const ALBUM = require('../../assets/ui/icon-plus.png');
@@ -36,6 +36,30 @@ export default function Capture() {
     if (asset) await capture.process(asset.uri, asset.width, asset.height);
   };
 
+  // 권한이 없으면 따로 안내 화면 없이: 물어볼 수 있으면 iOS 기본 팝업, 거절하면 홈으로.
+  // 설정에서 꺼서 다시 물을 수 없으면 설정 안내 알림을 띄우고 홈으로 돌아간다.
+  useEffect(() => {
+    if (!permission || permission.granted) return;
+    if (permission.canAskAgain) {
+      requestPermission().then((next) => {
+        if (!next.granted) router.back();
+      });
+      return;
+    }
+    Alert.alert('카메라 권한이 꺼져 있어요', '설정에서 카메라를 켜면 술병을 찍을 수 있어요.', [
+      { text: '취소', style: 'cancel', onPress: () => router.back() },
+      {
+        text: '설정 열기',
+        onPress: () => {
+          router.back();
+          Linking.openSettings();
+        },
+      },
+    ]);
+    // 권한 상태가 정해졌을 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [permission?.granted, permission?.canAskAgain, permission == null]);
+
   if (capture.stage === 'review' && capture.cut) {
     return (
       <>
@@ -59,25 +83,7 @@ export default function Capture() {
 
   if (!permission) return <View style={styles.camera} />;
 
-  if (!permission.granted) {
-    return (
-      <View style={[styles.camera, styles.center]}>
-        <StatusBar style="light" />
-        {close}
-        <Text style={styles.askTitle}>카메라를 켜야 병을 찍을 수 있어요</Text>
-        <Pressable
-          onPress={() => (permission.canAskAgain ? requestPermission() : Linking.openSettings())}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.primary, styles.askButton, pressed && styles.pressed]}
-        >
-          <Text style={styles.primaryLabel}>{permission.canAskAgain ? '카메라 켜기' : '설정에서 카메라 켜기'}</Text>
-        </Pressable>
-        <Pressable onPress={pick} accessibilityRole="button" style={styles.askAlt}>
-          <Text style={styles.ghostLabel}>앨범에서 고르기</Text>
-        </Pressable>
-      </View>
-    );
-  }
+  if (!permission.granted) return <View style={styles.camera} />;
 
   return (
     <View style={styles.camera}>
@@ -158,10 +164,4 @@ const styles = StyleSheet.create({
   albumIcon: { width: 48, height: 48 },
   shutter: { width: 80, height: 80 },
   pressed: { opacity: 0.6 },
-  askTitle: { fontFamily: font.serifBold, fontSize: 19, color: color.label, textAlign: 'center', marginBottom: space.l },
-  askButton: { flex: 0, alignSelf: 'center', paddingHorizontal: space.l },
-  askAlt: { marginTop: space.m, padding: space.s },
-  ghostLabel: { fontFamily: font.serif, fontSize: 16, color: color.label },
-  primary: { flex: 1, height: 54, borderRadius: 27, backgroundColor: color.glow, alignItems: 'center', justifyContent: 'center' },
-  primaryLabel: { fontFamily: font.serifBold, fontSize: 17, color: color.labelInk },
 });
