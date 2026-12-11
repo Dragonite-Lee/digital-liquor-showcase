@@ -1,6 +1,8 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
+  runOnJS,
   type SharedValue,
   useAnimatedStyle,
   useFrameCallback,
@@ -9,6 +11,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
+import { clink } from '@/lib/clink';
 import { seeded } from '@/lib/seeded';
 import type { Bottle } from '@/store';
 import { color } from '@/theme';
@@ -67,6 +70,26 @@ function layout(bottles: Bottle[], W: number, H: number): Body[] {
     };
   });
 }
+
+/** 병마다 정해진 떠다니는 길 (그리기와 부딪힘 계산이 같은 값을 쓴다) */
+type Motion = { x: number; y: number; w: number; h: number; depth: number; ax: number; ay: number; wx: number; wy: number; px: number; py: number };
+
+const motionOf = (body: Body): Motion => {
+  const id = body.bottle.id;
+  return {
+    x: body.x,
+    y: body.y,
+    w: body.w,
+    h: body.h,
+    depth: body.depth,
+    ax: body.ax,
+    ay: body.ay,
+    wx: TAU / (17 + seeded(id, 1) * 14),
+    wy: TAU / (13 + seeded(id, 2) * 12),
+    px: seeded(id, 4) * TAU,
+    py: seeded(id, 5) * TAU,
+  };
+};
 
 type DrifterProps = { body: Body; clock: SharedValue<number>; fresh: boolean; onOpen: (id: string) => void };
 
@@ -158,11 +181,67 @@ export function FloatingField({ bottles, freshId, onOpen }: FieldProps) {
   const clock = useSharedValue(0);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
-  useFrameCallback((frame) => {
-    clock.value = frame.timeSinceFirstFrame / 1000;
-  }, !still);
+  // 홈이 보일 때만 움직이고 소리를 낸다 (진열장·마이페이지로 가 있는 동안은 멈춤)
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
 
   const bodies = useMemo(() => layout(bottles, size.w, size.h), [bottles, size.w, size.h]);
+  const motions = useMemo(() => bodies.map(motionOf), [bodies]);
+
+  // 병 두 개가 지금 닿아 있는지 (i * n + j). 닿기 시작하는 순간에만 소리를 낸다.
+  const touching = useSharedValue<number[]>([]);
+  const primed = useSharedValue(false);
+  useEffect(() => {
+    touching.value = [];
+    primed.value = false;
+  }, [motions, touching, primed]);
+
+  useFrameCallback((frame) => {
+    // 프레임 간격을 더해 간다: 다시 켜져도(홈으로 돌아오면) 병이 제자리로 튀지 않게
+    const t = clock.value + (frame.timeSincePreviousFrame ?? 0) / 1000;
+    clock.value = t;
+    const m = motions;
+    const n = m.length;
+    if (n < 2) return;
+    const cx: number[] = [];
+    const cy: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const b = m.at(i)!;
+      cx.push(b.x + b.ax * (0.72 * Math.sin(t * b.wx + b.px) + 0.28 * Math.sin(t * b.wx * 2.7 + b.py)));
+      cy.push(b.y + b.ay * (0.72 * Math.sin(t * b.wy + b.py) + 0.28 * Math.sin(t * b.wy * 2.3 + b.px)));
+    }
+    const first = !primed.value;
+    let hit = -1;
+    // 바깥 변수(hit)를 바꿔야 해서 modify 대신 복사본을 고쳐 다시 넣는다
+    const flags = touching.value.slice();
+    for (let i = 0; i < n; i++) {
+      const a = m.at(i)!;
+      for (let j = i + 1; j < n; j++) {
+        const b = m.at(j)!;
+        // 병 그림에는 여백이 있어 상자보다 조금 안쪽에서 닿은 걸로 본다
+        const near =
+          Math.abs(cx.at(i)! - cx.at(j)!) < (a.w + b.w) * 0.5 * 0.62 &&
+          Math.abs(cy.at(i)! - cy.at(j)!) < (a.h + b.h) * 0.5 * 0.7;
+        const k = i * n + j;
+        const was = flags.at(k) === 1;
+        if (near && !was) {
+          flags[k] = 1;
+          // 처음 그릴 때 이미 겹쳐 있던 병은 소리 없이 넘어간다
+          if (!first) hit = Math.max(hit, (a.depth + b.depth) / 2);
+        } else if (!near && was) {
+          flags[k] = 0;
+        }
+      }
+    }
+    touching.value = flags;
+    primed.value = true;
+    if (hit >= 0) runOnJS(clink)(hit);
+  }, !still && focused);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
