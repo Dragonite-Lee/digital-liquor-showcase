@@ -13,6 +13,8 @@ import Animated, {
 
 import { clink } from '@/lib/clink';
 import { seeded } from '@/lib/seeded';
+
+import { emptyPhys, type Frame, type Motion, step } from './floatPhysics';
 import type { Bottle } from '@/store';
 import { color } from '@/theme';
 
@@ -43,6 +45,8 @@ function layout(bottles: Bottle[], W: number, H: number): Body[] {
   const cw = W / cols;
   const ch = H / rows;
   const baseH = Math.min(220, ch * 0.95, cw * 2.2);
+  // 병이 적으면 넓게 떠다녀 가끔 만나고, 빽빽하면 움직일 틈이 줄어 거의 제자리에 머문다
+  const crowd = Math.min(1.4, Math.max(0.5, 1.5 - n / 30));
 
   // 최근 병이 늘 같은 구석에 몰리지 않게 자리를 섞는다
   const order = bottles
@@ -65,15 +69,13 @@ function layout(bottles: Bottle[], W: number, H: number): Body[] {
       h,
       depth,
       // 떠다니되 화면 밖으로는 나가지 않게, 가장자리까지 남은 거리로 폭을 제한한다
-      ax: Math.max(0, Math.min(cw * 0.42, x - w * 0.6, W - x - w * 0.6)),
-      ay: Math.max(0, Math.min(ch * 0.36, y - h * 0.5, H - y - h * 0.5)),
+      ax: crowd * Math.max(0, Math.min(cw * 0.42, x - w * 0.6, W - x - w * 0.6)),
+      ay: crowd * Math.max(0, Math.min(ch * 0.36, y - h * 0.5, H - y - h * 0.5)),
     };
   });
 }
 
-/** 병마다 정해진 떠다니는 길 (그리기와 부딪힘 계산이 같은 값을 쓴다) */
-type Motion = { x: number; y: number; w: number; h: number; depth: number; ax: number; ay: number; wx: number; wy: number; px: number; py: number };
-
+/** 병마다 정해진 떠다니는 길 (같은 병은 늘 같은 길) */
 const motionOf = (body: Body): Motion => {
   const id = body.bottle.id;
   return {
@@ -84,25 +86,20 @@ const motionOf = (body: Body): Motion => {
     depth: body.depth,
     ax: body.ax,
     ay: body.ay,
+    // 서로 다른 느린 주기 두 개를 겹쳐 같은 길을 되풀이하지 않는 것처럼 보이게 한다
     wx: TAU / (17 + seeded(id, 1) * 14),
     wy: TAU / (13 + seeded(id, 2) * 12),
+    wr: TAU / (19 + seeded(id, 3) * 16),
     px: seeded(id, 4) * TAU,
     py: seeded(id, 5) * TAU,
+    spin: 4 + seeded(id, 6) * 7,
   };
 };
 
-type DrifterProps = { body: Body; clock: SharedValue<number>; fresh: boolean; onOpen: (id: string) => void };
+type DrifterProps = { body: Body; index: number; pose: SharedValue<Frame>; fresh: boolean; onOpen: (id: string) => void };
 
-const Drifter = memo(function Drifter({ body, clock, fresh, onOpen }: DrifterProps) {
+const Drifter = memo(function Drifter({ body, index, pose, fresh, onOpen }: DrifterProps) {
   const id = body.bottle.id;
-  // 서로 다른 느린 주기 두 개를 겹쳐 같은 길을 되풀이하지 않는 것처럼 보이게 한다
-  const wx = TAU / (17 + seeded(id, 1) * 14);
-  const wy = TAU / (13 + seeded(id, 2) * 12);
-  const wr = TAU / (19 + seeded(id, 3) * 16);
-  const px = seeded(id, 4) * TAU;
-  const py = seeded(id, 5) * TAU;
-  const spin = 4 + seeded(id, 6) * 7;
-  const { ax, ay } = body;
 
   // 방금 담은 병은 작게 시작해 통 하고 튀어나온다
   const pop = useSharedValue(fresh ? 0.15 : 1);
@@ -110,13 +107,17 @@ const Drifter = memo(function Drifter({ body, clock, fresh, onOpen }: DrifterPro
     if (fresh) pop.value = withSpring(1, { damping: 9, stiffness: 110 });
   }, [fresh, pop]);
 
+  // 위치는 물리 계산(floatPhysics)이 매 프레임 정한다. 아직 없거나 움직임 줄이기 설정이면 제자리.
   const drift = useAnimatedStyle(() => {
-    const t = clock.value;
+    const f = pose.value;
+    const x = f.x.at(index);
+    const y = f.y.at(index);
+    const r = f.r.at(index);
     return {
       transform: [
-        { translateX: ax * (0.72 * Math.sin(t * wx + px) + 0.28 * Math.sin(t * wx * 2.7 + py)) },
-        { translateY: ay * (0.72 * Math.sin(t * wy + py) + 0.28 * Math.sin(t * wy * 2.3 + px)) },
-        { rotate: `${spin * Math.sin(t * wr + px + py)}deg` },
+        { translateX: x == null ? 0 : x - body.x },
+        { translateY: y == null ? 0 : y - body.y },
+        { rotate: `${r ?? 0}deg` },
         { scale: pop.value },
       ],
     };
@@ -193,54 +194,28 @@ export function FloatingField({ bottles, freshId, onOpen }: FieldProps) {
   const bodies = useMemo(() => layout(bottles, size.w, size.h), [bottles, size.w, size.h]);
   const motions = useMemo(() => bodies.map(motionOf), [bodies]);
 
-  // 병 두 개가 지금 닿아 있는지 (i * n + j). 닿기 시작하는 순간에만 소리를 낸다.
-  const touching = useSharedValue<number[]>([]);
-  const primed = useSharedValue(false);
+  // 튕김 상태와 이번 프레임 위치. 병 구성이 바뀌면 처음부터.
+  const phys = useSharedValue(emptyPhys(0));
+  const pose = useSharedValue<Frame>({ x: [], y: [], r: [], hit: -1 });
   useEffect(() => {
-    touching.value = [];
-    primed.value = false;
-  }, [motions, touching, primed]);
+    phys.value = emptyPhys(motions.length);
+    pose.value = { x: [], y: [], r: [], hit: -1 };
+  }, [motions, phys, pose]);
 
+  const W = size.w;
+  const H = size.h;
   useFrameCallback((frame) => {
+    const dt = (frame.timeSincePreviousFrame ?? 0) / 1000;
     // 프레임 간격을 더해 간다: 다시 켜져도(홈으로 돌아오면) 병이 제자리로 튀지 않게
-    const t = clock.value + (frame.timeSincePreviousFrame ?? 0) / 1000;
+    const t = clock.value + dt;
     clock.value = t;
-    const m = motions;
-    const n = m.length;
-    if (n < 2) return;
-    const cx: number[] = [];
-    const cy: number[] = [];
-    for (let i = 0; i < n; i++) {
-      const b = m.at(i)!;
-      cx.push(b.x + b.ax * (0.72 * Math.sin(t * b.wx + b.px) + 0.28 * Math.sin(t * b.wx * 2.7 + b.py)));
-      cy.push(b.y + b.ay * (0.72 * Math.sin(t * b.wy + b.py) + 0.28 * Math.sin(t * b.wy * 2.3 + b.px)));
-    }
-    const first = !primed.value;
-    let hit = -1;
-    // 바깥 변수(hit)를 바꿔야 해서 modify 대신 복사본을 고쳐 다시 넣는다
-    const flags = touching.value.slice();
-    for (let i = 0; i < n; i++) {
-      const a = m.at(i)!;
-      for (let j = i + 1; j < n; j++) {
-        const b = m.at(j)!;
-        // 병 그림에는 여백이 있어 상자보다 조금 안쪽에서 닿은 걸로 본다
-        const near =
-          Math.abs(cx.at(i)! - cx.at(j)!) < (a.w + b.w) * 0.5 * 0.62 &&
-          Math.abs(cy.at(i)! - cy.at(j)!) < (a.h + b.h) * 0.5 * 0.7;
-        const k = i * n + j;
-        const was = flags.at(k) === 1;
-        if (near && !was) {
-          flags[k] = 1;
-          // 처음 그릴 때 이미 겹쳐 있던 병은 소리 없이 넘어간다
-          if (!first) hit = Math.max(hit, (a.depth + b.depth) / 2);
-        } else if (!near && was) {
-          flags[k] = 0;
-        }
-      }
-    }
-    touching.value = flags;
-    primed.value = true;
-    if (hit >= 0) runOnJS(clink)(hit);
+    if (!motions.length) return;
+    const s = phys.value;
+    if (s.ox.length !== motions.length) return;
+    const f = step(s, motions, t, dt || 1 / 60, W, H);
+    phys.value = s;
+    pose.value = f;
+    if (f.hit >= 0) runOnJS(clink)(f.hit);
   }, !still && focused);
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -255,8 +230,8 @@ export function FloatingField({ bottles, freshId, onOpen }: FieldProps) {
           <Dust key={id} id={id} clock={clock} />
         ))}
       </View>
-      {bodies.map((body) => (
-        <Drifter key={body.bottle.id} body={body} clock={clock} fresh={body.bottle.id === freshId} onOpen={onOpen} />
+      {bodies.map((body, i) => (
+        <Drifter key={body.bottle.id} body={body} index={i} pose={pose} fresh={body.bottle.id === freshId} onOpen={onOpen} />
       ))}
     </View>
   );
