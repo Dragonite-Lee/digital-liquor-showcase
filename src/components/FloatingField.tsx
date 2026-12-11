@@ -29,8 +29,7 @@ type Body = {
   w: number;
   h: number;
   depth: number; // 0 = 멀리, 1 = 가까이
-  ax: number;
-  ay: number;
+  speed: number;
 };
 
 export const bottleRatio = (b: Bottle) =>
@@ -45,8 +44,8 @@ function layout(bottles: Bottle[], W: number, H: number): Body[] {
   const cw = W / cols;
   const ch = H / rows;
   const baseH = Math.min(220, ch * 0.95, cw * 2.2);
-  // 병이 적으면 넓게 떠다녀 가끔 만나고, 빽빽하면 움직일 틈이 줄어 거의 제자리에 머문다
-  const crowd = Math.min(1.4, Math.max(0.5, 1.5 - n / 30));
+  // 병이 적으면 조금 더 빨리 떠다니고, 빽빽하면 다들 느려진다 (그만큼 부딪힘도 약하고 조용하다)
+  const crowd = Math.min(1.4, Math.max(0.45, 1.5 - n / 30));
 
   // 최근 병이 늘 같은 구석에 몰리지 않게 자리를 섞는다
   const order = bottles
@@ -68,14 +67,13 @@ function layout(bottles: Bottle[], W: number, H: number): Body[] {
       w,
       h,
       depth,
-      // 떠다니되 화면 밖으로는 나가지 않게, 가장자리까지 남은 거리로 폭을 제한한다
-      ax: crowd * Math.max(0, Math.min(cw * 0.42, x - w * 0.6, W - x - w * 0.6)),
-      ay: crowd * Math.max(0, Math.min(ch * 0.36, y - h * 0.5, H - y - h * 0.5)),
+      // 처음 자리만 칸에 나눠 고르게 흩고, 그 뒤로는 화면 어디로든 떠다닌다. 가까운(큰) 병이 조금 더 빠르다.
+      speed: 14 * crowd * (0.75 + depth * 0.5),
     };
   });
 }
 
-/** 병마다 정해진 떠다니는 길 (같은 병은 늘 같은 길) */
+/** 병마다 떠다니는 성격 (같은 병은 늘 같은 성격) */
 const motionOf = (body: Body): Motion => {
   const id = body.bottle.id;
   return {
@@ -84,14 +82,13 @@ const motionOf = (body: Body): Motion => {
     w: body.w,
     h: body.h,
     depth: body.depth,
-    ax: body.ax,
-    ay: body.ay,
-    // 서로 다른 느린 주기 두 개를 겹쳐 같은 길을 되풀이하지 않는 것처럼 보이게 한다
-    wx: TAU / (17 + seeded(id, 1) * 14),
-    wy: TAU / (13 + seeded(id, 2) * 12),
+    speed: body.speed,
+    // 가고 싶은 방향이 바뀌는 느린 주기 두 개 (병마다 달라서 같은 길을 함께 가지 않는다)
+    wa: TAU / (23 + seeded(id, 1) * 20),
+    wb: TAU / (37 + seeded(id, 2) * 26),
+    pa: seeded(id, 4) * TAU,
+    pb: seeded(id, 5) * TAU,
     wr: TAU / (19 + seeded(id, 3) * 16),
-    px: seeded(id, 4) * TAU,
-    py: seeded(id, 5) * TAU,
     spin: 4 + seeded(id, 6) * 7,
   };
 };
@@ -211,7 +208,7 @@ export function FloatingField({ bottles, freshId, onOpen }: FieldProps) {
     clock.value = t;
     if (!motions.length) return;
     const s = phys.value;
-    if (s.ox.length !== motions.length) return;
+    if (s.x.length !== motions.length) return;
     const f = step(s, motions, t, dt || 1 / 60, W, H);
     phys.value = s;
     pose.value = f;
