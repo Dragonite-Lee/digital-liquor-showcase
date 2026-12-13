@@ -201,7 +201,9 @@ export function FloatingField({ bottles, freshId, onOpen }: FieldProps) {
 
   const W = size.w;
   const H = size.h;
-  useFrameCallback((frame) => {
+  // 홈이 보일 때만 소리를 낸다 (UI 스레드에서 바로 확인)
+  const live = useSharedValue(true);
+  const frames = useFrameCallback((frame) => {
     const dt = (frame.timeSincePreviousFrame ?? 0) / 1000;
     // 프레임 간격을 더해 간다: 다시 켜져도(홈으로 돌아오면) 병이 제자리로 튀지 않게
     const t = clock.value + dt;
@@ -212,8 +214,16 @@ export function FloatingField({ bottles, freshId, onOpen }: FieldProps) {
     const f = step(s, motions, t, dt || 1 / 60, W, H);
     phys.value = s;
     pose.value = f;
-    if (f.hit >= 0) runOnJS(clink)(f.hit);
-  }, !still && focused);
+    if (f.hit >= 0 && live.value) runOnJS(clink)(f.hit);
+  }, false);
+
+  // useFrameCallback의 두 번째 인자는 처음 한 번만 먹힌다. 다른 화면(촬영·마이페이지·진열장)으로 가면
+  // 직접 멈춰야 움직임도 소리도 멈춘다.
+  useEffect(() => {
+    const on = !still && focused;
+    live.value = on;
+    frames.setActive(on);
+  }, [frames, still, focused, live]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
