@@ -28,10 +28,24 @@ export async function currentAccount(): Promise<Account> {
   const { data } = await supabase.auth.getSession();
   const user = data.session?.user;
   if (!user || user.is_anonymous) return { linked: false };
-  const providers = (user.identities ?? [])
-    .map((i) => i.provider)
-    .filter((p): p is Provider => p === 'apple' || p === 'google');
+  let providers = providersOf(user);
+  // 막 연결한 직후엔 저장된 세션에 새 계정 정보가 없을 수 있다 → 서버에서 다시 읽는다
+  if (!providers.length) {
+    const fresh = await supabase.auth.getUser();
+    if (fresh.data.user) providers = providersOf(fresh.data.user);
+  }
   return { linked: true, providers, email: user.email ?? undefined };
+}
+
+type UserLike = { identities?: { provider: string }[] | null; app_metadata?: { provider?: string; providers?: string[] } };
+
+function providersOf(user: UserLike): Provider[] {
+  const names = [
+    ...(user.identities ?? []).map((i) => i.provider),
+    ...(user.app_metadata?.providers ?? []),
+    user.app_metadata?.provider ?? '',
+  ];
+  return [...new Set(names)].filter((p): p is Provider => p === 'apple' || p === 'google');
 }
 
 /** Apple 로그인 버튼을 보여 줄지 (iOS 13+ 기기에서만) */
@@ -66,7 +80,10 @@ export async function signInWithApple(): Promise<void> {
 
   const params = { provider: 'apple' as const, token: credential.identityToken, nonce: rawNonce };
   const linked = await client.auth.linkIdentity(params);
-  if (!linked.error) return;
+  if (!linked.error) {
+    await client.auth.refreshSession(); // 연결된 Apple 계정이 세션에 바로 반영되게
+    return;
+  }
   if (linked.error.code === 'identity_already_exists') {
     const signed = await client.auth.signInWithIdToken(params);
     if (signed.error) throw signed.error;

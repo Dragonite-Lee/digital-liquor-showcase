@@ -177,7 +177,9 @@ export default function Login() {
         <>
           <View style={styles.message}>
             <Text style={styles.lead}>
-              {account.providers.map((p) => NAMES[p]).join(' · ') || '계정'} 계정으로 이용 중입니다
+              {account.providers.length
+                ? `${account.providers.map((p) => NAMES[p]).join(' · ')} 계정으로 이용 중입니다`
+                : '로그인한 계정으로 이용 중입니다'}
             </Text>
             {gift > 0 && <Text style={styles.sub}>테마 크레딧 {gift}회를 받았어요</Text>}
           </View>
