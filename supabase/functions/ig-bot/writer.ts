@@ -77,7 +77,8 @@ async function claude(content: any): Promise<string> {
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: Deno.env.get('IG_WRITER_MODEL') ?? 'claude-sonnet-5-6',
-      max_tokens: 4000,
+      // 생각하는 토큰까지 포함한 한도라 넉넉히 둔다 (쓴 만큼만 낸다)
+      max_tokens: 12000,
       messages: [{ role: 'user', content }],
     }),
   }, { label: 'ig-writer' });
