@@ -1,4 +1,4 @@
-// 술 고르기·라벨 읽기·본문 쓰기 (Claude)
+// 술 고르기·라벨 읽기 (Claude). 본문은 고정 문구라 모델을 부르지 않는다.
 import { fetchWithRetry } from '../_shared/http.ts';
 
 export type Drink = {
@@ -15,6 +15,8 @@ export type Drink = {
   fact: string;
   hintsTasted: string[];
   hintsNew: string[];
+  /** 해시태그 (# 없이). 추천·라벨 읽기 답에 같이 받아서 추가 비용이 없다 */
+  tags?: string[];
   /** 사진 없이 종류만 소개하는 글 */
   generic?: boolean;
 };
@@ -57,6 +59,7 @@ export function toDrink(o: any): Drink {
     fact: str(o?.fact, 200),
     hintsTasted: list(o?.hintsTasted),
     hintsNew: list(o?.hintsNew),
+    tags: Array.isArray(o?.tags) ? o.tags.map((x: unknown) => str(x, 20)).filter(Boolean).slice(0, 5) : [],
   };
   if (!d.name || !d.kind || !d.country) throw new Error('drink incomplete');
   return d;
@@ -99,6 +102,7 @@ const SHAPE = `{
   "fact": "이야깃거리 1문장",
   "hintsTasted": ["마셔본 사람에게 던질 짧은 질문 2개"],
   "hintsNew": ["안 마셔본 사람이 기대평을 쓰게 도울 짧은 질문 2개"],
+  "tags": ["인스타 해시태그 5개, # 없이. 앞 2개는 브랜드 없는 술 종류, 나머지는 제품 이름·나라·안주 (예: 피노셰리, 셰리와인, 티오페페, 스페인와인, 술안주추천)"],
   "theme": "이 병에 어울리는 그림: watercolor | monet | vangogh | crayon"
 }`;
 const CARE = '확실히 아는 사실만 써. 도수·연도·수상 경력처럼 틀리기 쉬운 숫자는 확신이 없으면 빼. 건강에 좋다거나 많이 마시라는 말은 쓰지 마. 모든 설명은 편한 존댓말. JSON만 답해.';
@@ -124,30 +128,15 @@ export async function readLabel(base64: string, guess: Drink): Promise<Drink | n
   return o.none ? null : toDrink(o);
 }
 
-export type CaptionInput = { drink: Drink; her: string; his: string; herTasted: boolean; hisTasted: boolean };
-
-/** 본문 = 모델이 쓴 소개 + 코드가 붙이는 고정 안내 */
-export function assembleCaption(body: string, tags: string[]): string {
+/** 본문: 고정 문구 + 해시태그 */
+export function buildCaption(d: Drink): string {
+  const tags = d.generic
+    ? [d.kind, d.shape === 'wine' ? '와인' : '술스타그램', '홈술'] // 사진이 없으면 특정 제품 이름을 붙이지 않는다
+    : d.tags?.length ? d.tags : [d.kind, d.name];
   const clean = tags.map((t) => t.replace(/[^0-9A-Za-z가-힣_]/g, '')).filter(Boolean);
-  const all = [...new Set(['호가술병', ...clean])].slice(0, 8).map((t) => `#${t}`).join(' ');
   return [
-    body.trim().slice(0, 900),
     '다 마신 술병, 그림으로 남겨요\n📱 App Store에서 ‘호가술병’ 검색',
     '만 19세 이상',
-    all,
-  ].filter(Boolean).join('\n\n');
+    [...new Set(['호가술병', ...clean])].map((t) => `#${t}`).join(' '),
+  ].join('\n\n');
 }
-
-export async function writeCaption(i: CaptionInput): Promise<string> {
-  const d = i.drink;
-  const o = parseJson(await claude(
-    `인스타 게시물 본문을 써 줘. 술: ${d.generic ? `${d.kind} (특정 브랜드 이름은 쓰지 마)` : d.name}, ${d.country}\n` +
-      `소개: ${d.intro}\n맛: ${d.taste}\n안주: ${d.pairing}\n이야깃거리: ${d.fact}\n` +
-      `<her tasted="${i.herTasted}">${i.her}</her>\n<his tasted="${i.hisTasted}">${i.his}</his>\n` +
-      '친한 친구에게 말하듯 편한 반말로 2~4문장. 첫 문장은 눈길을 끌게. 과장·광고 말투·이모지 남발 금지, 이모지는 많아야 1개. ' +
-      'tasted가 false인 사람은 안 마셔봤으니 마신 것처럼 쓰지 마. 부고·장례 콘셉트는 쓰지 마. ' +
-      '위 자료에 없는 사실을 지어내지 마. JSON만: {"body": "...", "tags": ["해시태그 5개, # 없이"]}',
-  ));
-  return assembleCaption(str(o.body, 900) || d.intro, list5(o.tags));
-}
-const list5 = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 6) : []);

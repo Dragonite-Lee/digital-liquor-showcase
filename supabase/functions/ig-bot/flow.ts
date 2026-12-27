@@ -4,7 +4,7 @@ import { fitComment, printable } from '../ig-render/card.ts';
 import { PublishError } from './instagram.ts';
 import type { Button, Msg, Update } from './telegram.ts';
 import { ACTIVE, type Post, type Store } from './store.ts';
-import { type CaptionInput, chooseTheme, type Drink, nextTheme, pickGroup, THEME_KO, type Theme } from './writer.ts';
+import { buildCaption, chooseTheme, type Drink, nextTheme, pickGroup, THEME_KO, type Theme } from './writer.ts';
 
 type Who = 'her' | 'his';
 const KO: Record<Who, string> = { her: 'Her', his: 'His' };
@@ -19,7 +19,6 @@ export type Deps = {
   photo(fileId: string): Promise<Uint8Array>;
   recommend(group: string, recent: string[]): Promise<{ drink: Drink; theme: unknown }>;
   readLabel(photo: Uint8Array, guess: Drink): Promise<Drink | null>;
-  caption(i: CaptionInput): Promise<string>;
   /** 그림을 그려 저장하고 경로를 돌려준다. photo가 null이면 라벨 없는 병 */
   draw(post: Post, photo: Uint8Array | null): Promise<string>;
   /** 카드 4장을 만들고 경로를 돌려준다 */
@@ -99,11 +98,8 @@ export function makeFlow(d: Deps) {
     const p = await store.update(id, { status: 'composing' }, ['comment'], ['art_path', 'her_comment', 'his_comment']);
     if (!p) return;
     try {
-      const [slides, caption] = await Promise.all([
-        d.compose(p),
-        p.caption ??
-          d.caption({ drink: p.drink, her: p.her_comment!, his: p.his_comment!, herTasted: p.her_tasted !== false, hisTasted: p.his_tasted !== false }),
-      ]);
+      const slides = await d.compose(p);
+      const caption = p.caption ?? buildCaption(p.drink);
       const done = await store.update(id, { status: 'review', slides, caption }, ['composing']);
       if (done) await preview(chat, done);
     } catch (e) {
@@ -183,7 +179,9 @@ export function makeFlow(d: Deps) {
     if (p.status !== 'review') return;
     if (p.caption_prompt === to) {
       const next = await store.update(p.id, { caption: text.slice(0, 2200), caption_prompt: null }, ['review']);
-      if (next) await preview(chat, next);
+      if (!next) return;
+      await d.say(chat, '본문 바꿨어요 👍 미리보기를 다시 보낼게요.');
+      await preview(chat, next);
     } else if (p.name_prompt === to) {
       const [name, country] = text.split('/').map((s) => printable(s).replace(/\n/g, ' ').trim());
       if (!name || !country) return void (await d.say(chat, '“이름 / 영어 나라” 모양으로 같은 메시지에 다시 답장해 주세요. 예: 테일러 토니 10년 / Portugal'));
@@ -234,8 +232,7 @@ export function makeFlow(d: Deps) {
       }
       case 'her':
       case 'his': {
-        // 코멘트가 바뀌면 본문도 새로 쓴다
-        const next = await store.update(id, { status: 'comment', [`${action}_comment`]: null, caption: null }, ['review']);
+        const next = await store.update(id, { status: 'comment', [`${action}_comment`]: null }, ['review']);
         if (next) await askComment(chat, next, action);
         return;
       }

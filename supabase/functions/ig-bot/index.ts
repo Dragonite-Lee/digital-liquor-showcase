@@ -9,7 +9,7 @@ import { makeFlow } from './flow.ts';
 import { account, publishCarousel } from './instagram.ts';
 import { dbStore, type Post } from './store.ts';
 import { ask, downloadPhoto, say, tg } from './telegram.ts';
-import { readLabel, recommend, writeCaption } from './writer.ts';
+import { readLabel, recommend } from './writer.ts';
 
 // deno-lint-ignore no-explicit-any
 declare const EdgeRuntime: any;
@@ -59,7 +59,6 @@ function build() {
     photo: downloadPhoto,
     recommend,
     readLabel: (bytes, guess) => readLabel(bytesToBase64(bytes), guess),
-    caption: writeCaption,
     async draw(post: Post, photo) {
       // 새 그림마다 새 경로: 텔레그램·인스타가 예전 그림을 기억해 두지 않게
       const dir = `${post.id}/${crypto.randomUUID()}`;
