@@ -17,3 +17,10 @@ verify_jwt = false
 
 [functions.revenuecat-webhook]
 verify_jwt = false
+
+# 인스타 자동 게시: 텔레그램·예약 작업이 부른다. 함수 안에서 IG_SECRET을 확인한다.
+[functions.ig-bot]
+verify_jwt = false
+
+[functions.ig-render]
+verify_jwt = false
