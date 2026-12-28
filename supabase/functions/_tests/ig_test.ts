@@ -8,7 +8,7 @@ import type { Post, Settings, Status, Store } from '../ig-bot/store.ts';
 import { ACTIVE } from '../ig-bot/store.ts';
 import type { Button } from '../ig-bot/telegram.ts';
 import { buildCaption, chooseTheme, type Drink, pickGroup, toDrink } from '../ig-bot/writer.ts';
-import { fitComment, measure, printable, wrap } from '../ig-render/card.ts';
+import { findBottle, fitComment, measure, printable, wrap } from '../ig-render/card.ts';
 
 const DRINK: Drink = { name: '테일러 토니 10년', kind: '토니 포트', country: 'Portugal', shape: 'wine', intro: '소개', taste: '견과', pairing: '치즈', fact: '이야기', hintsTasted: ['어땠어요?'], hintsNew: ['기대는?'] };
 const CHAT = -100, HER = 1, HIS = 2;
@@ -293,6 +293,19 @@ Deno.test('본문은 고정 문구 + 해시태그, 사진이 없으면 제품 �
     '다 마신 술병, 그림으로 남겨요\n📱 App Store에서 ‘호가술병’ 검색\n\n만 19세 이상\n\n#호가술병 #피노셰리 #스페인와인');
   ok(!buildCaption({ ...DRINK, generic: true, tags: ['테일러'] }).includes('테일러'));
   ok(buildCaption(DRINK).includes('#토니포트')); // 예전에 만든 글에는 tags가 없다
+});
+
+Deno.test('병 찾기: 모서리 얼룩은 무시하고, 떨어진 뚜껑은 병에 넣는다', () => {
+  const w = 160, h = 240, px = new Uint8Array(w * h * 4).fill(255);
+  const fill = (x: number, y: number, ww: number, hh: number) => {
+    for (let j = y; j < y + hh; j++) for (let i = x; i < x + ww; i++) px.fill(60, (j * w + i) * 4, (j * w + i) * 4 + 3);
+  };
+  fill(50, 60, 60, 160); // 병
+  fill(70, 30, 20, 25); // 밝은 띠로 끊긴 뚜껑
+  fill(0, 0, 7, 9); // 왼쪽 위 얼룩
+  fill(150, 232, 10, 8); // 오른쪽 아래 얼룩
+  const b = findBottle(px, w, h, w, h);
+  eq([b.x, b.y, b.w, b.h], [50, 30, 60, 190]);
 });
 
 Deno.test('추천 답이 모자라면 거른다', () => {

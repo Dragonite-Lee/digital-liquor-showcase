@@ -104,17 +104,37 @@ export function findBottle(px: Uint8Array, w: number, h: number, width: number, 
   for (let y = 0; y < h; y++) edge.push(lum(y * w), lum(y * w + w - 1));
   edge.sort((a, b) => a - b);
   const paper = edge[edge.length >> 1];
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
-  const inkAt = (x: number, y: number) => lum(y * w + x) < paper - 22;
-  for (let y = 0; y < h; y++) {
-    let n = 0;
-    for (let x = 0; x < w; x++) if (inkAt(x, y)) n++;
-    if (n >= 2) { y0 = Math.min(y0, y); y1 = y; }
+  // 이어진 덩어리로 나눈다. 모델이 모서리에 남긴 얼룩까지 병으로 치면 병이 한쪽으로 밀린다.
+  const seen = new Uint8Array(w * h);
+  const parts: { n: number; x0: number; y0: number; x1: number; y1: number }[] = [];
+  for (let start = 0; start < w * h; start++) {
+    if (seen[start] || lum(start) >= paper - 22) continue;
+    const part = { n: 0, x0: w, y0: h, x1: -1, y1: -1 };
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      const x = i % w, y = (i - x) / w;
+      part.n++;
+      part.x0 = Math.min(part.x0, x); part.x1 = Math.max(part.x1, x);
+      part.y0 = Math.min(part.y0, y); part.y1 = Math.max(part.y1, y);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, j = ny * w + nx;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[j] || lum(j) >= paper - 22) continue;
+        seen[j] = 1;
+        stack.push(j);
+      }
+    }
+    parts.push(part);
   }
-  for (let x = 0; x < w; x++) {
-    let n = 0;
-    for (let y = 0; y < h; y++) if (inkAt(x, y)) n++;
-    if (n >= 2) { x0 = Math.min(x0, x); x1 = x; }
+  // 가장 큰 덩어리가 병. 밝은 띠 때문에 끊긴 뚜껑·바닥처럼 같은 세로줄에 있거나 충분히 큰 조각만 더한다.
+  const main = parts.reduce((m, q) => (q.n > m.n ? q : m), { n: 0, x0: w, y0: h, x1: -1, y1: -1 });
+  let { x0, y0, x1, y1 } = main;
+  for (const q of parts) {
+    const inside = q.x0 >= main.x0 && q.x1 <= main.x1 && q.n >= main.n * 0.004;
+    if (!inside && q.n < main.n * 0.08) continue;
+    x0 = Math.min(x0, q.x0); x1 = Math.max(x1, q.x1);
+    y0 = Math.min(y0, q.y0); y1 = Math.max(y1, q.y1);
   }
   if (x1 < x0 || y1 < y0) { x0 = 0; y0 = 0; x1 = w - 1; y1 = h - 1; }
   const k = width / w;
@@ -122,10 +142,13 @@ export function findBottle(px: Uint8Array, w: number, h: number, width: number, 
 }
 
 /** art는 shrinkArt가 만든 그림 (병만, 흰 바탕) */
-export function bottleSvg(base: string, art: string, size0: { width: number; height: number }, name: string, country: string): string {
-  // 피그마 그림 자리의 가운데 (540, 626)
-  const x = 540 - size0.width / 2;
-  const y = 626 - size0.height / 2;
+export function bottleSvg(base: string, art: string, box: ArtBox, name: string, country: string): string {
+  // 피그마 그림 자리의 가운데 (540, 626). 병 둘레만 남기고 잘라서 바깥 얼룩을 없앤다.
+  const scale = Math.min(460 / box.w, 610 / box.h);
+  const [w, h] = [box.w * scale, box.h * scale];
+  const [left, top] = [540 - w / 2, 626 - h / 2];
+  const pad = Math.max(w, h) * 0.02;
+  const f = (n: number) => n.toFixed(1);
   const label = printable(country).toUpperCase();
   const pill = measure(label, 40) + 80;
   const title = printable(name).replace(/\n/g, ' ');
@@ -134,7 +157,8 @@ export function bottleSvg(base: string, art: string, size0: { width: number; hei
   return page(
     base,
     // 흰 바탕은 곱하기로 종이에 스며들게 한다
-    `<g style="mix-blend-mode:multiply"><image x="${x}" y="${y}" width="${size0.width}" height="${size0.height}" xlink:href="${art}"/></g>` +
+    `<defs><clipPath id="c"><rect x="${f(left - pad)}" y="${f(top - pad)}" width="${f(w + pad * 2)}" height="${f(h + pad * 2)}"/></clipPath></defs>` +
+      `<g style="mix-blend-mode:multiply" clip-path="url(#c)"><image x="${f(left - box.x * scale)}" y="${f(top - box.y * scale)}" width="${f(box.width * scale)}" height="${f(box.height * scale)}" preserveAspectRatio="none" xlink:href="${art}"/></g>` +
       (label ? `<rect x="${(540 - pill / 2).toFixed(1)}" y="1018" width="${pill.toFixed(1)}" height="56" rx="28" fill="${INK}"/>${text(label, 540, baseline(1022, 40, 1.2), 40, CREAM, 'middle')}` : '') +
       text(title, 540, baseline(1094 + (96 - size * 1.2) / 2, size, 1.2), size, INK, 'middle'),
   );

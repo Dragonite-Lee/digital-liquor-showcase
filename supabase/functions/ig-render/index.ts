@@ -4,7 +4,7 @@ import { adminClient } from '../_shared/admin.ts';
 import { json } from '../_shared/http.ts';
 import { BUCKET, secretOk } from '../_shared/ig.ts';
 import { bottleSvg, commentSvg } from './card.ts';
-import { dataUrl, imageSize, prepare, shrinkArt, toJpeg } from './render.ts';
+import { dataUrl, locate, prepare, shrinkArt, toJpeg } from './render.ts';
 import { shapeSvg } from './shape.ts';
 
 Deno.serve(async (req) => {
@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
     else if (job.kind === 'art') out = await shrinkArt(await read(job.from), font);
     else if (job.kind === 'bottle') {
       const [base, art] = await Promise.all([asset('base-bottle.jpg'), read(job.art)]);
-      out = await toJpeg(bottleSvg(dataUrl(base), dataUrl(art), imageSize(art), job.name, job.country), font);
+      out = await toJpeg(bottleSvg(dataUrl(base), dataUrl(art), locate(art, dataUrl(art)), job.name, job.country), font);
     } else if (job.kind === 'her' || job.kind === 'his') {
       out = await toJpeg(commentSvg(dataUrl(await asset(`base-${job.kind}.jpg`)), job.text), font);
     } else return json({ error: 'unknown kind' }, 400);
