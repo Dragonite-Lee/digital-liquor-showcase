@@ -27,6 +27,10 @@ pg_cron은 매시 정각에 부르기만 하고, 한국 시각으로 할 때인�
 
 멈추기: SQL 편집기에서 `select cron.unschedule('ig-publish'); select cron.unschedule('ig-daily');`
 
+## 저장 공간
+
+카드 이미지는 게시되거나 버리면 바로 지운다. 못 지운 것은 `ig-daily`가 다음 날 지운다. 카드 재료(`ig/assets`)만 계속 남는다.
+
 ## 구조
 
 - `supabase/functions/ig-bot` 봇과 흐름(`flow.ts`), 글쓰기(`writer.ts`), 게시(`instagram.ts`)

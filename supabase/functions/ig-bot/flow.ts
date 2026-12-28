@@ -24,6 +24,8 @@ export type Deps = {
   /** 카드 4장을 만들고 경로를 돌려준다 */
   compose(post: Post): Promise<string[]>;
   publish(post: Post): Promise<string>;
+  /** 이 글의 이미지를 저장소에서 모두 지운다 */
+  clean(id: string): Promise<void>;
 };
 
 const btn = (text: string, action: string, id: string): Button => ({ text, callback_data: `${action}:${id}` });
@@ -91,6 +93,7 @@ export function makeFlow(d: Deps) {
       const art = await d.draw(p, bytes);
       // 그리는 사이 테마나 사진을 바꾸거나 버렸으면 이 그림은 쓰지 않는다
       const now = await store.get(p.id);
+      if (now?.status === 'dropped') return void (await d.clean(p.id).catch((e) => console.error('[ig clean]', errText(e))));
       if (!now || now.theme !== p.theme || now.photo_file_id !== p.photo_file_id) return;
       if (await store.update(p.id, { art_path: art }, ['comment'])) await tryCompose(chat, p.id);
     } catch (e) {
@@ -287,9 +290,12 @@ export function makeFlow(d: Deps) {
         return void (await publish(chat, id, ['approved']));
       case 'retry':
         return void (await publish(chat, id, ['failed']));
-      case 'drop':
-        if (await store.update(id, { status: 'dropped' }, [...ACTIVE, 'approved', 'failed'])) await d.say(chat, '버렸어요. 새 술은 /new');
-        return;
+      case 'drop': {
+        const gone = await store.update(id, { status: 'dropped' }, [...ACTIVE, 'approved', 'failed']);
+        if (!gone) return;
+        await d.say(chat, '버렸어요. 새 술은 /new');
+        return void (await clean(gone));
+      }
     }
   }
 
@@ -309,8 +315,23 @@ export function makeFlow(d: Deps) {
         [[btn('🔁 다시 올리기', 'retry', id), btn('🗑 버리기', 'drop', id)]],
       ));
     }
-    await store.update(id, { status: 'posted', media_id: media, posted_at: new Date().toISOString() }, ['publishing']);
+    const posted = await store.update(id, { status: 'posted', media_id: media, posted_at: new Date().toISOString() }, ['publishing']);
     await d.say(chat, `“${p.drink.name}” 인스타에 올라갔어요 🎉`);
+    if (posted) await clean(posted);
+  }
+
+  /**
+   * 끝난 글의 이미지를 지운다. 인스타와 텔레그램은 자기 서버에 복사해 두므로 원본은 필요 없다.
+   * 실패해도 게시와는 상관없으니 알리지 않고, 매일 확인할 때 다시 지운다.
+   */
+  async function clean(p: Post) {
+    if (!p.art_path && !p.slides) return;
+    try {
+      await d.clean(p.id);
+      await store.update(p.id, { art_path: null, slides: null }, ['posted', 'dropped']);
+    } catch (e) {
+      console.error('[ig clean]', errText(e));
+    }
   }
 
   async function onMessage(m: Msg) {
@@ -385,6 +406,8 @@ export function makeFlow(d: Deps) {
         await store.update(p.id, { status: 'failed', error: '게시 도중 끊김' }, ['publishing']);
         await d.say(chat_id, `“${p.drink.name}” 게시가 도중에 끊겼어요. 인스타에 올라갔는지 확인하고, 없을 때만 다시 올려 주세요.`, [[btn('🔁 다시 올리기', 'retry', p.id), btn('🗑 버리기', 'drop', p.id)]]);
       }
+      // 예전에 올린 글, 지우다 실패한 글의 이미지 정리
+      for (const p of await store.list(['posted', 'dropped'])) await clean(p);
       const ready = (await store.list(['approved'])).length;
       const [active] = await store.list(ACTIVE);
       if (!active) {

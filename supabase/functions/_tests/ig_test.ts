@@ -42,7 +42,7 @@ function memory(): Store & { posts: Post[]; s: Settings } {
 function rig(over: Partial<Deps> = {}) {
   const store = memory();
   const out: { id: number; text: string; buttons: Button[] }[] = [];
-  const albums: string[][] = [], published: Post[] = [], drawn: string[] = [];
+  const albums: string[][] = [], published: Post[] = [], drawn: string[] = [], cleaned: string[] = [];
   let n = 100;
   const send = async (_: number, text: string, b?: Button[][] | string) => {
     out.push({ id: ++n, text, buttons: Array.isArray(b) ? b.flat() : [] });
@@ -57,6 +57,7 @@ function rig(over: Partial<Deps> = {}) {
     draw: async (p) => (drawn.push(p.theme), 'art.jpg'),
     compose: async () => ['1', '2', '3', 'end'],
     publish: async (p) => (published.push(p), 'media1'),
+    clean: async (id) => void cleaned.push(id),
     ...over,
   });
   const chat = { id: CHAT, type: 'group' };
@@ -74,7 +75,7 @@ function rig(over: Partial<Deps> = {}) {
     await press(HER, '마셔봤어요'); await press(HIS, '안 마셔봤어요');
     await text(HER, '달고 고소해', prompt('Her')); await text(HIS, '치즈랑 먹고 싶다', prompt('His'));
   };
-  return { store, out, albums, published, drawn, flow, text, photo, press, prompt, join, toReview };
+  return { store, out, albums, published, drawn, cleaned, flow, text, photo, press, prompt, join, toReview };
 }
 
 Deno.test('추천부터 승인·게시까지 한 바퀴', async () => {
@@ -124,6 +125,57 @@ Deno.test('두 코멘트가 동시에 와도 카드는 한 번만 만든다', as
   await Promise.all([r.text(HER, 'a', r.prompt('Her')), r.text(HIS, 'b', r.prompt('His'))]);
   eq(n, 1);
   eq(r.store.posts[0].status, 'review');
+});
+
+Deno.test('이미지는 게시되거나 버린 뒤에만 지운다', async () => {
+  const r = rig();
+  await r.join();
+  await r.toReview();
+  await r.press(HER, '✅');
+  eq(r.cleaned, []);
+  await r.flow.publishNext();
+  const [p] = r.store.posts;
+  eq([p.status, p.slides, p.art_path, r.cleaned], ['posted', null, null, [p.id]]);
+  await r.toReview();
+  await r.press(HER, '버리기');
+  eq(r.cleaned.length, 2);
+});
+
+Deno.test('그리는 도중에 버린 글의 그림도 지운다', async () => {
+  let release = () => {};
+  const r = rig({ draw: () => new Promise((ok) => { release = () => ok('late.jpg'); }) });
+  await r.join();
+  await r.text(HER, '/new');
+  const slow = r.photo();
+  await new Promise((ok) => setTimeout(ok, 5));
+  await r.text(HER, '/status');
+  r.store.posts[0].status = 'dropped';
+  release();
+  await slow;
+  eq(r.cleaned.length, 1);
+});
+
+Deno.test('게시에 실패하면 다시 올릴 수 있게 이미지를 남긴다', async () => {
+  const r = rig({ publish: async () => { throw new PublishError('x'); } });
+  await r.join();
+  await r.toReview();
+  await r.press(HER, '✅');
+  await r.flow.publishNext();
+  eq([r.store.posts[0].status, r.cleaned.length, r.store.posts[0].slides!.length], ['failed', 0, 4]);
+});
+
+Deno.test('지우기에 실패해도 게시는 성공이고, 다음 날 다시 지운다', async () => {
+  let down = true, n = 0;
+  const r = rig({ clean: async () => { if (down) throw new Error('storage'); n++; } });
+  await r.join();
+  await r.toReview();
+  await r.press(HER, '✅');
+  await r.flow.publishNext();
+  eq(r.store.posts[0].status, 'posted');
+  down = false;
+  await r.flow.daily();
+  await r.flow.daily();
+  eq([n, r.store.posts[0].slides], [1, null]);
 });
 
 Deno.test('코드가 틀리거나 다른 방이면 아무것도 못 한다', async () => {

@@ -96,6 +96,19 @@ function build() {
       return [`${dir}/1.jpg`, `${dir}/2.jpg`, `${dir}/3.jpg`, 'assets/end.jpg'];
     },
     publish: (p) => publishCarousel(p.slides!.map(url), p.caption!),
+    async clean(id) {
+      // 글 폴더(uuid)만 지운다. 카드 재료가 있는 assets/는 건드리지 않는다.
+      if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('bad post id');
+      const ls = async (path: string) => {
+        const { data, error } = await files.list(path, { limit: 1000 });
+        if (error) throw new Error(`list: ${error.message}`);
+        return data.map((f) => `${path}/${f.name}`);
+      };
+      const paths = (await Promise.all((await ls(id)).map(ls))).flat();
+      if (!paths.length) return;
+      const { error } = await files.remove(paths);
+      if (error) throw new Error(`remove: ${error.message}`);
+    },
   });
 
   async function setup() {
