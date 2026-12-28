@@ -166,6 +166,45 @@ Deno.test('사진 없이 하면 종류 이름으로 소개한다', async () => {
   eq(r.store.posts[0].drink.generic, true);
 });
 
+Deno.test('‘사진 없이’를 잘못 눌러도 사진을 올리면 그 병으로 바뀌고 코멘트는 남는다', async () => {
+  for (const stage of ['comment', 'review']) {
+    const r = rig({ readLabel: async () => ({ ...DRINK, name: '진짜 병' }) });
+    await r.join();
+    await r.text(HER, '/new');
+    await r.press(HER, '사진 없이');
+    await r.press(HER, '마셔봤어요'); await r.press(HIS, '마셔봤어요');
+    await r.text(HER, 'a', r.prompt('Her'));
+    if (stage === 'review') await r.text(HIS, 'b', r.prompt('His'));
+    const p = r.store.posts[0];
+    eq(p.status, stage);
+    await r.photo();
+    eq([p.drink.name, p.drink.generic, p.photo_file_id, p.her_comment], ['진짜 병', undefined, 'big', 'a']);
+    if (stage === 'comment') await r.text(HIS, 'b', r.prompt('His'));
+    eq(p.status, 'review');
+  }
+});
+
+Deno.test('사진으로 만든 글은 잡담 사진에 바뀌지 않는다', async () => {
+  const r = rig();
+  await r.join();
+  await r.toReview();
+  await r.photo();
+  eq([r.store.posts[0].status, r.drawn.length], ['review', 1]);
+});
+
+Deno.test('사진을 바꾸기 전에 그리던 그림은 버린다', async () => {
+  let release = () => {};
+  const r = rig({ draw: (_, b) => (b ? Promise.resolve('new.jpg') : new Promise((ok) => { release = () => ok('old.jpg'); })) });
+  await r.join();
+  await r.text(HER, '/new');
+  const slow = r.press(HER, '사진 없이');
+  await new Promise((ok) => setTimeout(ok, 5));
+  await r.photo();
+  release();
+  await slow;
+  eq(r.store.posts[0].art_path, 'new.jpg');
+});
+
 Deno.test('미리보기에서 그림·코멘트·이름·본문을 고칠 수 있다', async () => {
   const r = rig();
   await r.join();

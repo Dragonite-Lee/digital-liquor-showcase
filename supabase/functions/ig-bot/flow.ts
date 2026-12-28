@@ -83,9 +83,9 @@ export function makeFlow(d: Deps) {
   async function draw(chat: number, p: Post, bytes: Uint8Array | null) {
     try {
       const art = await d.draw(p, bytes);
-      // 그리는 사이 테마를 바꾸거나 버렸으면 이 그림은 쓰지 않는다
+      // 그리는 사이 테마나 사진을 바꾸거나 버렸으면 이 그림은 쓰지 않는다
       const now = await store.get(p.id);
-      if (!now || now.theme !== p.theme) return;
+      if (!now || now.theme !== p.theme || now.photo_file_id !== p.photo_file_id) return;
       if (await store.update(p.id, { art_path: art }, ['comment'])) await tryCompose(chat, p.id);
     } catch (e) {
       console.error('[ig draw]', errText(e));
@@ -140,16 +140,21 @@ export function makeFlow(d: Deps) {
   }
 
   async function onPhoto(chat: number, m: Msg) {
-    const [p] = await store.list(['photo']);
+    // ‘사진 없이’로 시작한 글은 나중에라도 사진을 올리면 그 병으로 바꾼다
+    const [p] = (await store.list(ACTIVE)).filter((x) => x.status === 'photo' || x.drink.generic);
     if (!p) return;
+    if (p.status === 'composing') return void (await d.say(chat, '카드를 만드는 중이에요. 미리보기가 오면 사진을 다시 올려 주세요.'));
+    const late = p.status !== 'photo';
+    if (late) await d.say(chat, '사진 받았어요. 이 병으로 바꿀게요 📷');
     const file = m.photo!.at(-1)!.file_id;
     const bytes = await d.photo(file);
     const drink = await d.readLabel(bytes, p.drink);
     if (!drink) return void (await d.say(chat, '사진에서 술병을 못 찾았어요. 병이 잘 보이게 다시 찍어 주세요.'));
-    const next = await store.update(p.id, { status: 'comment', photo_file_id: file, drink }, ['photo']);
-    if (!next) return;
+    const next = await store.update(p.id, { status: 'comment', photo_file_id: file, drink, art_path: null, caption: null }, late ? ['comment', 'review'] : ['photo']);
+    if (!next) return void (late && (await d.say(chat, '방금 다른 작업이 끝나서 못 바꿨어요. 사진을 한 번 더 올려 주세요.')));
     await d.say(chat, `${drinkCard(drink)}\n\n${THEME_KO[next.theme]} 그림을 그리기 시작했어요 🎨`);
-    await askTasted(chat, next);
+    // 이미 물어본 사람에게는 다시 묻지 않는다
+    if (next.her_tasted === null || next.his_tasted === null) await askTasted(chat, next);
     await draw(chat, next, bytes);
   }
 
@@ -213,7 +218,7 @@ export function makeFlow(d: Deps) {
         // 브랜드 병이 없으니 종류 이름으로 소개한다
         const next = await store.update(id, { status: 'comment', drink: { ...p.drink, name: p.drink.kind, generic: true } }, ['photo']);
         if (!next) return;
-        await d.say(chat, `라벨 없는 병으로 그릴게요 (${THEME_KO[next.theme]}) 🎨`);
+        await d.say(chat, `라벨 없는 병으로 그릴게요 (${THEME_KO[next.theme]}) 🎨\n잘못 누르셨으면 병 사진을 올려 주세요. 그 병으로 바꿔 드려요.`);
         await askTasted(chat, next);
         return void (await draw(chat, next, null));
       }
