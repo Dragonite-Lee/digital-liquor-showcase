@@ -311,16 +311,17 @@ Deno.test('매일 정오: 만드는 글이 없으면 추천하고, 게시 전날
   ok(r.out.some((o) => o.text.includes('내일 저녁 8시')));
 });
 
-Deno.test('게시일은 한국 시간 월·수·금', () => {
+Deno.test('게시일은 한국 시간 월~금', () => {
   const days = [27, 28, 29, 30, 31].map((d) => isPostDay(new Date(`2026-12-${d}T11:00:00Z`)));
-  eq(days, [false, true, false, true, false]);
+  eq(days, [false, true, true, true, true]);
+  eq([1, 2, 3].map((d) => isPostDay(new Date(`2027-01-0${d}T11:00:00Z`))), [true, false, false]); // 금·토·일
   eq(isPostDay(new Date('2026-12-27T16:00:00Z')), true); // UTC 일요일 = 한국 월요일 새벽
 });
 
-Deno.test('매시간 불려도 한 주에 게시는 월·수·금 20시 세 번, 확인은 매일 12시', () => {
+Deno.test('매시간 불려도 한 주에 게시는 평일 20시 다섯 번, 확인은 매일 12시', () => {
   const start = Date.parse('2026-12-27T15:00:00Z'); // 한국 월요일 0시
   const at = (a: 'publish' | 'daily') => Array.from({ length: 168 }, (_, h) => h).filter((h) => isDue(a, new Date(start + h * 3600_000 + 4000)));
-  eq(at('publish'), [20, 68, 116]);
+  eq(at('publish'), [20, 44, 68, 92, 116]);
   eq(at('daily'), [12, 36, 60, 84, 108, 132, 156]);
 });
 

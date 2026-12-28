@@ -1,5 +1,5 @@
 // 게시물 하나가 지나가는 길:
-// 추천 → 사진(또는 사진 없이) → 두 사람 코멘트 + 그림 → 미리보기 → 승인 → 월·수·금 20시 게시
+// 추천 → 사진(또는 사진 없이) → 두 사람 코멘트 + 그림 → 미리보기 → 승인 → 평일 20시 게시
 import { fitComment, printable } from '../ig-render/card.ts';
 import { PublishError } from './instagram.ts';
 import type { Button, Msg, Update } from './telegram.ts';
@@ -35,10 +35,10 @@ export function drinkCard(d: Drink): string {
   return [`🍾 ${d.generic ? d.kind : d.name} (${d.country})`, d.intro, `👅 ${d.taste}`, `🧀 ${d.pairing}`, `💬 ${d.fact}`].filter((l) => l.trim().length > 3).join('\n\n');
 }
 
-/** 한국 날짜 기준, days일 뒤가 게시일(월·수·금)인지 */
+/** 한국 날짜 기준, days일 뒤가 게시일(월~금)인지 */
 export function isPostDay(now: Date, days = 0): boolean {
   const day = new Date(now.getTime() + 9 * 3600_000 + days * 86400_000).getUTCDay();
-  return day === 1 || day === 3 || day === 5;
+  return day >= 1 && day <= 5;
 }
 
 /** 예약 작업은 매시 정각에 부르고, 실제로 할지는 한국 시각으로 여기서 정한다 (DB 시간대 설정에 기대지 않는다) */
@@ -275,7 +275,7 @@ export function makeFlow(d: Deps) {
         const next = await store.update(id, { status: 'approved', approved_at: new Date().toISOString() }, ['review']);
         if (!next) return;
         const n = (await store.list(['approved'])).length;
-        await d.say(chat, `승인했어요 ✅ 월·수·금 저녁 8시에 차례대로 올라가요. (대기 ${n}개)`, [
+        await d.say(chat, `승인했어요 ✅ 평일 저녁 8시에 하나씩 올라가요. (대기 ${n}개)`, [
           [btn('🚀 지금 바로 올리기', 'now', id), btn('↩️ 승인 취소', 'undo', id)],
         ]);
         return;
@@ -389,7 +389,7 @@ export function makeFlow(d: Deps) {
         }
       }
     },
-    /** 월·수·금 20시 */
+    /** 평일 20시 */
     async publishNext() {
       const { chat_id } = await store.settings();
       if (chat_id === null) return;
