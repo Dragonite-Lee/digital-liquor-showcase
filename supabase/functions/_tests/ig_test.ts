@@ -2,7 +2,7 @@
 import { deepStrictEqual as eq, ok, rejects } from 'node:assert/strict';
 
 import { secretOk } from '../_shared/ig.ts';
-import { type Deps, isPostDay, makeFlow } from '../ig-bot/flow.ts';
+import { type Deps, isDue, isPostDay, makeFlow } from '../ig-bot/flow.ts';
 import { PublishError, publishCarousel } from '../ig-bot/instagram.ts';
 import type { Post, Settings, Status, Store } from '../ig-bot/store.ts';
 import { ACTIVE } from '../ig-bot/store.ts';
@@ -263,6 +263,13 @@ Deno.test('게시일은 한국 시간 월·수·금', () => {
   const days = [27, 28, 29, 30, 31].map((d) => isPostDay(new Date(`2026-12-${d}T11:00:00Z`)));
   eq(days, [false, true, false, true, false]);
   eq(isPostDay(new Date('2026-12-27T16:00:00Z')), true); // UTC 일요일 = 한국 월요일 새벽
+});
+
+Deno.test('매시간 불려도 한 주에 게시는 월·수·금 20시 세 번, 확인은 매일 12시', () => {
+  const start = Date.parse('2026-12-27T15:00:00Z'); // 한국 월요일 0시
+  const at = (a: 'publish' | 'daily') => Array.from({ length: 168 }, (_, h) => h).filter((h) => isDue(a, new Date(start + h * 3600_000 + 4000)));
+  eq(at('publish'), [20, 68, 116]);
+  eq(at('daily'), [12, 36, 60, 84, 108, 132, 156]);
 });
 
 Deno.test('테마는 바로 전과 겹치지 않고, 좋아하는 계열이 약 70%', () => {

@@ -68,10 +68,10 @@ try {
 }
 if (saved.status !== 0) fail('비밀값을 저장하지 못했어요. npx supabase@latest login 을 먼저 해 주세요.');
 
-console.log('\n[2/4] 테이블 만들기 (물어보면 Y)');
-supabase('db', 'push', `--remote=${REF}`);
-console.log('\n[3/4] 함수 올리기');
+console.log('\n[2/4] 함수 올리기');
 supabase('functions', 'deploy', 'ig-bot', 'ig-render', '--use-api', `--remote=${REF}`);
+console.log('\n[3/4] 테이블 만들기 (물어보면 Y)');
+supabase('db', 'push', `--remote=${REF}`);
 
 console.log('\n[4/4] 카드 재료 올리고 연결하기');
 const assets = join(root, 'marketing', 'ig-assets');

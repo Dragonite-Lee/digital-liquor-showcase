@@ -39,6 +39,12 @@ export function isPostDay(now: Date, days = 0): boolean {
   return day === 1 || day === 3 || day === 5;
 }
 
+/** 예약 작업은 매시 정각에 부르고, 실제로 할지는 한국 시각으로 여기서 정한다 (DB 시간대 설정에 기대지 않는다) */
+export function isDue(action: 'publish' | 'daily', now: Date): boolean {
+  const hour = new Date(now.getTime() + 9 * 3600_000).getUTCHours();
+  return action === 'publish' ? hour === 20 && isPostDay(now) : hour === 12;
+}
+
 export function makeFlow(d: Deps) {
   const { store } = d;
 

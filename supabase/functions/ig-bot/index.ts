@@ -5,7 +5,7 @@ import { base64ToBytes, bytesToBase64, json } from '../_shared/http.ts';
 import { BUCKET, secretOk } from '../_shared/ig.ts';
 import { DEFAULT_STYLES } from '../illustrate-bottle/prompts.ts';
 import { ProviderError, providerFor } from '../illustrate-bottle/providers/index.ts';
-import { makeFlow } from './flow.ts';
+import { isDue, makeFlow } from './flow.ts';
 import { account, publishCarousel } from './instagram.ts';
 import { dbStore, type Post } from './store.ts';
 import { ask, downloadPhoto, say, tg } from './telegram.ts';
@@ -133,6 +133,7 @@ Deno.serve(async (req) => {
       return error ? json({ error: error.message }, 500) : json({ ok: true });
     }
     const { action } = await req.json();
+    if ((action === 'publish' || action === 'daily') && !isDue(action, new Date())) return json({ ok: true, skipped: true });
     if (action === 'publish') return later(app.flow.publishNext());
     if (action === 'daily') return later(app.flow.daily());
     if (action === 'setup') return json(await app.setup());
