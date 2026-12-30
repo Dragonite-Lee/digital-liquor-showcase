@@ -6,7 +6,9 @@ import { lang, t } from '@/i18n';
 import { font, paper } from '@/theme';
 
 // 손글씨 글꼴엔 é·ñ나 한자가 없고 작은 글씨의 영어 필기체는 읽기 어렵다. 한국어가 아니면 본문 글꼴로.
-const plateFont = lang === 'ko' ? font.hand : font.sans;
+// 본문 글꼴은 y·j 꼬리가 아래로 길어 크기를 줄이고 줄 높이를 넉넉히 둔다.
+const plain = lang !== 'ko';
+const plateFont = plain ? font.sans : font.hand;
 
 const PLATE = require('../../../assets/ui/nameplate.png');
 const RATIO = 164 / 46;
@@ -22,16 +24,16 @@ const textWidth = (text: string, size: number) =>
 export const NamePlate = memo(function NamePlate({ name, width, height = width / RATIO }: { name: string; width: number; height?: number }) {
   const text = name || t.unnamed;
   const pad = width * 0.08;
-  const one = height * 0.76;
+  const one = height * (plain ? 0.62 : 0.76);
   const fitsOne = textWidth(text, one) <= width - pad * 2;
-  const size = fitsOne ? one : height * (lang === 'ko' ? 0.44 : 0.4);
+  const size = fitsOne ? one : height * (plain ? 0.37 : 0.44);
   return (
     <View style={[styles.plate, { width, height }]}>
       <Image source={PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
       <Text
         style={[
           styles.name,
-          { fontSize: size, lineHeight: fitsOne ? undefined : size * (lang === 'ko' ? 0.9 : 1), letterSpacing: -0.02 * size, paddingHorizontal: pad },
+          { fontSize: size, lineHeight: fitsOne ? (plain ? height : undefined) : size * (plain ? 1.22 : 0.9), letterSpacing: -0.02 * size, paddingHorizontal: pad },
         ]}
         numberOfLines={fitsOne ? 1 : 2}
         adjustsFontSizeToFit
