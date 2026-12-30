@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
 import { HandIcon } from '@/components/HandIcon';
 import { font, paper } from '@/theme';
 
@@ -39,18 +40,18 @@ export function PaperScreen({
             onPress={onCredits}
             disabled={!onCredits}
             accessibilityRole="button"
-            accessibilityLabel={`남은 테마 크레딧 ${credits ?? 0}회, 충전하기`}
+            accessibilityLabel={t.credits.left(credits ?? 0)}
             hitSlop={8}
             style={[styles.wide, styles.credit]}
           >
             <Image source={CREDIT} style={styles.creditIcon} contentFit="contain" />
-            <Text style={styles.creditText}>{credits ?? '–'}회</Text>
+            <Text style={styles.creditText}>{t.credits.count(credits ?? '–')}</Text>
           </Pressable>
         )}
         <Text style={styles.title} accessibilityRole="header">
           {title}
         </Text>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={12} style={[styles.wide, styles.closeSide]}>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t.close} hitSlop={12} style={[styles.wide, styles.closeSide]}>
           <HandIcon name="close" size={23} />
         </Pressable>
       </View>

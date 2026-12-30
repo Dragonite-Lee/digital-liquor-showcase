@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
 import { CreditThumb } from '@/components/account/CreditCard';
-import { buyPack, PACKS, type Pack, packNote, storePrices } from '@/lib/credits';
+import { buyPack, PACKS, type Pack, packLine, type StorePrices, storePrices } from '@/lib/credits';
 import { font, paper } from '@/theme';
 
 type Props = {
@@ -18,8 +19,8 @@ type Props = {
 export function CreditSheet({ visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [buying, setBuying] = useState<string | null>(null);
-  // 스토어 현지 가격 (못 받으면 코드에 적힌 가격)
-  const [prices, setPrices] = useState<Record<string, string>>({});
+  // 스토어 현지 가격 (아직 못 받았으면 packLine이 언어에 맞게 비우거나 원화로)
+  const [prices, setPrices] = useState<StorePrices>({});
 
   useEffect(() => {
     if (visible) storePrices().then(setPrices);
@@ -59,32 +60,32 @@ export function CreditSheet({ visible, onClose }: Props) {
   return (
     <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <Animated.View style={[styles.backdrop, { opacity: dim }]}>
-        <Pressable style={styles.fill} onPress={onClose} accessibilityLabel="닫기" />
+        <Pressable style={styles.fill} onPress={onClose} accessibilityLabel={t.close} />
       </Animated.View>
       <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 16, transform: [{ translateY: slide }] }]}>
         <View style={styles.handle} />
         <Text style={styles.title} accessibilityRole="header">
-          테마 크레딧 충전하기
+          {t.credits.title}
         </Text>
 
         <View style={styles.list}>
           {PACKS.map((p) => {
-            const note = packNote(p);
-            const price = prices[p.id] ?? p.price;
+            const note = packLine(p, prices);
+            const price = note.price;
             return (
               <Pressable
                 key={p.id}
                 onPress={() => buy(p)}
                 disabled={buying !== null}
                 accessibilityRole="button"
-                accessibilityLabel={`테마 크레딧 ${p.credits}회, ${price}`}
+                accessibilityLabel={t.credits.pack(p.credits, price)}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
                 <CreditThumb />
                 <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>{p.credits}회</Text>
+                  <Text style={styles.rowTitle}>{t.credits.packName(p.credits)}</Text>
                   <View style={styles.rowNote}>
-                    <Text style={styles.each}>{note.each}</Text>
+                    {note.each && <Text style={styles.each}>{note.each}</Text>}
                     {note.off && <Text style={styles.off}>{note.off}</Text>}
                   </View>
                 </View>
@@ -95,7 +96,7 @@ export function CreditSheet({ visible, onClose }: Props) {
         </View>
 
         <Pressable onPress={onClose} accessibilityRole="button" hitSlop={10}>
-          <Text style={styles.later}>다음에 구매할래요</Text>
+          <Text style={styles.later}>{t.credits.later}</Text>
         </Pressable>
       </Animated.View>
     </Modal>

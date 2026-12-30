@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { t } from '@/i18n';
 import type { Provider } from '@/lib/auth';
 import { font, paper } from '@/theme';
 
@@ -24,7 +25,7 @@ export function SocialButtons({ apple, busy, onPress }: Props) {
         onPress={() => onPress('google')}
         disabled={off}
         accessibilityRole="button"
-        accessibilityLabel="Google로 계속하기"
+        accessibilityLabel={t.account.google}
         style={({ pressed }) => [styles.button, styles.google, (pressed || (off && busy !== 'google')) && styles.dim]}
       >
         {busy === 'google' ? (
@@ -32,7 +33,7 @@ export function SocialButtons({ apple, busy, onPress }: Props) {
         ) : (
           <>
             <GoogleG />
-            <Text style={[styles.label, styles.googleLabel]}>Google로 계속하기</Text>
+            <Text style={[styles.label, styles.googleLabel]}>{t.account.google}</Text>
           </>
         )}
       </Pressable>
@@ -41,7 +42,7 @@ export function SocialButtons({ apple, busy, onPress }: Props) {
           onPress={() => onPress('apple')}
           disabled={off}
           accessibilityRole="button"
-          accessibilityLabel="Apple로 계속하기"
+          accessibilityLabel={t.account.apple}
           style={({ pressed }) => [styles.button, styles.apple, (pressed || (off && busy !== 'apple')) && styles.dim]}
         >
           {busy === 'apple' ? (
@@ -49,7 +50,7 @@ export function SocialButtons({ apple, busy, onPress }: Props) {
           ) : (
             <>
               <Ionicons name="logo-apple" size={24} color="#FFFFFF" />
-              <Text style={[styles.label, styles.appleLabel]}>Apple로 계속하기</Text>
+              <Text style={[styles.label, styles.appleLabel]}>{t.account.apple}</Text>
             </>
           )}
         </Pressable>

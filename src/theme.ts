@@ -1,3 +1,5 @@
+import { lang } from '@/i18n';
+
 // 밤의 백바: 병 유리의 짙은 녹색, 선반 뒤 조명의 크림빛, 황동 프레임.
 export const color = {
   ink: '#07110E',
@@ -29,7 +31,7 @@ export const paper = {
   wash: 'rgba(251,238,224,0.86)',
 } as const;
 
-export const font = {
+const base = {
   serif: 'GowunBatang_400Regular',
   serifBold: 'GowunBatang_700Bold',
   pen: 'NanumPenScript_400Regular',
@@ -39,6 +41,19 @@ export const font = {
   sans: 'NotoSansKR',
   sansMedium: 'NotoSansKRMedium',
   sansSemiBold: 'NotoSansKRSemiBold',
-} as const;
+};
+
+/** 위 글꼴들에는 가나와 한자가 없다. 일본어 화면은 iOS에 들어 있는 히라기노를 쓰고, 손글씨만 Klee One 부분 글꼴을 싣는다. */
+const japanese: typeof base = {
+  serif: 'HiraMinProN-W3',
+  serifBold: 'HiraMinProN-W6',
+  pen: 'KleeOneJa',
+  hand: 'KleeOneJa',
+  sans: 'HiraginoSans-W3',
+  sansMedium: 'HiraginoSans-W6',
+  sansSemiBold: 'HiraginoSans-W6',
+};
+
+export const font = lang === 'ja' ? japanese : base;
 
 export const space = { xs: 4, s: 8, m: 16, l: 24, xl: 40 } as const;

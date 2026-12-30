@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { font, paper } from '@/theme';
 
 export const CREDIT_ART = require('../../../assets/ui/credit-art.png');
@@ -15,11 +16,11 @@ export function CreditCard({ count, onCharge }: { count: number | null; onCharge
         <View style={styles.card}>
           <Image source={CREDIT_ART} style={styles.art} contentFit="contain" accessible={false} />
           <View style={styles.texts}>
-            <Text style={styles.label}>보유한 테마 크레딧</Text>
-            <Text style={styles.count}>{count ?? 0}회</Text>
+            <Text style={styles.label}>{t.credits.owned}</Text>
+            <Text style={styles.count}>{t.credits.count(count ?? 0)}</Text>
           </View>
           <Pressable onPress={onCharge} accessibilityRole="button" hitSlop={10}>
-            {({ pressed }) => <Text style={[styles.charge, pressed && styles.pressed]}>충전하기</Text>}
+            {({ pressed }) => <Text style={[styles.charge, pressed && styles.pressed]}>{t.credits.charge}</Text>}
           </Pressable>
         </View>
       </View>

@@ -15,6 +15,7 @@ import {
   signInWithApple,
   signInWithGoogle,
 } from '@/lib/auth';
+import { t } from '@/i18n';
 import { CreditCard, CREDIT_ART } from '@/components/account/CreditCard';
 import { SocialButtons } from '@/components/account/SocialButtons';
 import { HandIcon } from '@/components/HandIcon';
@@ -26,6 +27,8 @@ import { font, paper, space } from '@/theme';
 
 const PAPER = require('../../assets/ui/paper.png');
 const NAMES: Record<Provider, string> = { apple: 'Apple', google: 'Google' };
+/** 화면에는 우리 안내만, 원문은 개발 빌드에서만 */
+const explain = (message: string, e: unknown) => (__DEV__ ? `${message}\n${e instanceof Error ? e.message : String(e)}` : message);
 
 /**
  * 마이페이지 겸 로그인: iOS는 Google·Apple, Android는 Google.
@@ -75,17 +78,17 @@ export default function Login() {
       // 처음 실행 화면에서 로그인했으면 바로 홈으로
       if (welcome) close();
     } catch (e) {
-      if (!(e instanceof AuthCancelled)) setError(e instanceof Error ? e.message : String(e));
+      if (!(e instanceof AuthCancelled)) setError(explain(t.account.failed, e));
     } finally {
       setBusy(null);
     }
   };
 
   const confirmSignOut = () =>
-    Alert.alert('로그아웃할까요?', '이 폰에서는 남은 테마 크레딧이 보이지 않아요. 같은 계정으로 다시 로그인하면 돌아와요. 진열장의 병은 그대로 남아요.', [
-      { text: '취소', style: 'cancel' },
+    Alert.alert(t.account.signOutTitle, t.account.signOutBody, [
+      { text: t.cancel, style: 'cancel' },
       {
-        text: '로그아웃',
+        text: t.account.signOut,
         onPress: async () => {
           setBusy('signout');
           setError(null);
@@ -96,7 +99,7 @@ export default function Login() {
             useCellar.getState().setCredits(0);
             refreshCredits();
           } catch (e) {
-            setError(e instanceof Error ? e.message : String(e));
+            setError(explain(t.credits.tryLater, e));
           } finally {
             setBusy(null);
           }
@@ -105,10 +108,10 @@ export default function Login() {
     ]);
 
   const confirmDelete = () =>
-    Alert.alert('계정을 삭제할까요?', '연결된 계정과 서버에 있는 기록·구매 정보가 지워져요. 되돌릴 수 없어요.', [
-      { text: '취소', style: 'cancel' },
+    Alert.alert(t.account.removeTitle, t.account.removeBody, [
+      { text: t.cancel, style: 'cancel' },
       {
-        text: '삭제',
+        text: t.account.removeYes,
         style: 'destructive',
         onPress: async () => {
           setBusy('delete');
@@ -119,7 +122,7 @@ export default function Login() {
             useCellar.getState().setCredits(0);
             refreshCredits();
           } catch (e) {
-            setError(e instanceof Error ? e.message : String(e));
+            setError(explain(t.account.removeFailed, e));
           } finally {
             setBusy(null);
           }
@@ -129,11 +132,11 @@ export default function Login() {
 
   const header = (
     <View style={styles.head}>
-      <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="돌아가기" hitSlop={12} style={styles.headSide}>
+      <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t.back} hitSlop={12} style={styles.headSide}>
         <HandIcon name="back" size={23} />
       </Pressable>
       <Text style={styles.headTitle} accessibilityRole="header">
-        마이페이지
+        {t.account.title}
       </Text>
       <View style={styles.headSide} />
     </View>
@@ -151,13 +154,13 @@ export default function Login() {
       <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + space.l }]}>
         <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
         <Text style={[styles.brand, { marginTop: 108 }]} accessibilityRole="header">
-          호가술병
+          {t.appName}
         </Text>
         <Image source={CREDIT_ART} style={styles.welcomeArt} contentFit="contain" accessible={false} />
         <View style={styles.bottom}>
           <SocialButtons apple={apple} busy={busy} onPress={run} />
           <Pressable onPress={close} accessibilityRole="button" hitSlop={12}>
-            <Text style={styles.quiet}>로그인 없이 이용하기</Text>
+            <Text style={styles.quiet}>{t.account.skip}</Text>
           </Pressable>
           {errorText}
         </View>
@@ -178,10 +181,10 @@ export default function Login() {
           <View style={styles.message}>
             <Text style={styles.lead}>
               {account.providers.length
-                ? `${account.providers.map((p) => NAMES[p]).join(' · ')} 계정으로 이용 중입니다`
-                : '로그인한 계정으로 이용 중입니다'}
+                ? t.account.using(account.providers.map((p) => NAMES[p]).join(' · '))
+                : t.account.usingUnknown}
             </Text>
-            {gift > 0 && <Text style={styles.sub}>테마 크레딧 {gift}회를 받았어요</Text>}
+            {gift > 0 && <Text style={styles.sub}>{t.account.gift(gift)}</Text>}
           </View>
           <View style={styles.cardSlot}>
             <CreditCard count={credits} onCharge={() => setSheet(true)} />
@@ -193,10 +196,10 @@ export default function Login() {
               accessibilityRole="button"
               style={({ pressed }) => [styles.primary, pressed && styles.dim]}
             >
-              {busy === 'signout' ? <ActivityIndicator color={paper.cream} /> : <Text style={styles.primaryLabel}>로그아웃</Text>}
+              {busy === 'signout' ? <ActivityIndicator color={paper.cream} /> : <Text style={styles.primaryLabel}>{t.account.signOut}</Text>}
             </Pressable>
             <Pressable onPress={confirmDelete} disabled={busy !== null} accessibilityRole="button" hitSlop={10}>
-              {busy === 'delete' ? <ActivityIndicator color={paper.inkSoft} /> : <Text style={styles.quiet}>회원탈퇴</Text>}
+              {busy === 'delete' ? <ActivityIndicator color={paper.inkSoft} /> : <Text style={styles.quiet}>{t.account.remove}</Text>}
             </Pressable>
             {errorText}
           </View>
@@ -205,9 +208,9 @@ export default function Login() {
         // 로그인 안 함 (피그마 58:215)
         <>
           <View style={styles.message}>
-            <Text style={styles.lead}>로그인하고 기록을 저장해 보세요</Text>
+            <Text style={styles.lead}>{t.account.invite}</Text>
             <Text style={styles.sub}>
-              앱 삭제 시 이미지 및 남은 크레딧이{'\n'}저장되지 않습니다
+              {t.account.inviteNote}
             </Text>
           </View>
           <View style={styles.cardSlot}>
@@ -216,7 +219,7 @@ export default function Login() {
           <View style={styles.bottom}>
             <SocialButtons apple={apple} busy={busy} onPress={run} />
             <Pressable onPress={close} accessibilityRole="button" hitSlop={12}>
-              <Text style={styles.quiet}>로그인 없이 이용하기</Text>
+              <Text style={styles.quiet}>{t.account.skip}</Text>
             </Pressable>
             {errorText}
           </View>

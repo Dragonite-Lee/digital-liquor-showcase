@@ -1,5 +1,6 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { color, font, space } from '@/theme';
 
 /** 손글씨로 적는 메모지. 담을 때와 병 상세에서 같이 쓴다. */
@@ -9,10 +10,10 @@ export function NotePaper({ value, onChangeText }: { value: string; onChangeText
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder="누구와, 어디서, 어떤 맛이었는지"
+        placeholder={t.bottle.noteHint}
         placeholderTextColor="#9A8C6C"
         style={styles.text}
-        accessibilityLabel="메모"
+        accessibilityLabel={t.bottle.memo}
         multiline
         maxLength={120}
       />

@@ -5,6 +5,9 @@ import { Platform } from 'react-native';
 import { type CategoryId, isCategory } from './categories';
 import { authHeaders } from './supabase';
 
+import { lang } from '@/i18n';
+
+
 export type Guess = { category: CategoryId; name: string };
 
 /** 마지막 분류 실패 이유 (개발 빌드 화면에만 보여 준다) */
@@ -44,7 +47,7 @@ export async function classifyBottle(photoUri: string, width: number, height: nu
         // apikey(프로젝트 publishable 키) + Authorization(익명 로그인한 사용자 토큰)
         ...(await authHeaders()),
       },
-      body: JSON.stringify({ image, mediaType: 'image/jpeg' }),
+      body: JSON.stringify({ image, mediaType: 'image/jpeg', lang }),
     });
     lastClassifyError = null;
     if (!res.ok) {

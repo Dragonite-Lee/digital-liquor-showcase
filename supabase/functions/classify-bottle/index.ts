@@ -10,6 +10,12 @@ const CATEGORIES = [
   'gin', 'rum', 'vodka', 'brandy', 'liqueur', 'champagne', 'etc',
 ];
 
+/** 이름을 어떤 글자로 쓸지. 예전 앱은 lang을 보내지 않으므로 없으면 지금까지와 같게 둔다 */
+const NAME_STYLE: Record<string, string> = {
+  en: 'Write the name in English or the Latin alphabet; romanise names that appear only in another script. ',
+  ja: 'Write the name the way a shop in Japan would list it: Japanese script for Japanese products (e.g. 獺祭 純米大吟醸), and katakana or the original Latin name for others. ',
+};
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -22,14 +28,16 @@ Deno.serve(async (req) => {
 
   let image: string;
   let mediaType: string;
+  let style = '';
   try {
     const body = await req.json();
     image = body.image;
     mediaType = body.mediaType ?? 'image/jpeg';
+    if (typeof body.lang === 'string' && Object.hasOwn(NAME_STYLE, body.lang)) style = NAME_STYLE[body.lang];
     if (typeof image !== 'string' || image.length < 100) throw new Error('missing image');
     if (image.length > 7_000_000) return json({ error: 'image too large' }, 413);
   } catch {
-    return json({ error: 'Body must be { image: base64, mediaType? }' }, 400);
+    return json({ error: 'Body must be { image: base64, mediaType?, lang? }' }, 400);
   }
 
   const res = await fetchWithRetry('https://api.anthropic.com/v1/messages', {
@@ -55,6 +63,7 @@ Deno.serve(async (req) => {
                 'Use every clue: label text (any language or script), logos, embossing, the cap, and the bottle shape. ' +
                 'If the text is partly hidden, blurry or stylised, give your best guess of the brand rather than leaving it empty; ' +
                 'omit the age or expression if you cannot read it and give the brand alone. ' +
+                style +
                 'Sparkling wine goes to "champagne". Use name "" only when there is no liquor bottle in the photo.',
             },
           ],

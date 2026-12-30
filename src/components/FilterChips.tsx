@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
+import { lang, t } from '@/i18n';
 import { categoryLabel } from '@/lib/categories';
 import { usedCategories, useCellar } from '@/store';
 import { font, paper, space } from '@/theme';
@@ -17,7 +18,7 @@ export function FilterChips() {
 
   if (used.length === 0) return null;
 
-  const chips = [{ id: 'all' as const, label: '전체', count: bottles.length }].concat(
+  const chips = [{ id: 'all' as const, label: t.home.all, count: bottles.length }].concat(
     used.map((u) => ({ id: u.id as never, label: categoryLabel(u.id), count: u.count })),
   );
 
@@ -36,7 +37,7 @@ export function FilterChips() {
             onPress={() => setFilter(chip.id)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${chip.label} ${chip.count}병`}
+            accessibilityLabel={t.home.chip(chip.label, chip.count)}
             style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
           >
             <Image source={on ? CHIP_ON : CHIP} style={StyleSheet.absoluteFill} contentFit="fill" />
@@ -54,7 +55,8 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 0 },
   row: { paddingHorizontal: 16, gap: 6, paddingVertical: space.s },
   chip: { width: 90, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  label: { fontFamily: font.hand, fontSize: 15, lineHeight: 20, color: paper.ink },
+  // 가타카나 다섯 글자(ウイスキー)가 명패 안에 들어가게 일본어는 작게
+  label: { fontFamily: font.hand, fontSize: lang === 'ja' ? 12 : 15, lineHeight: 20, color: paper.ink },
   labelOff: { opacity: 0.6 },
   pressed: { opacity: 0.7 },
 });

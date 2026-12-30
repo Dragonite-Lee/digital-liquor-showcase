@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { ActivityIndicator, Animated, Keyboard, Platform, Pressable, type ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { HandIcon } from '@/components/HandIcon';
 import { CATEGORIES, type CategoryId } from '@/lib/categories';
 import { THEMES, themeOf, type ThemeId } from '@/lib/themes';
@@ -21,13 +22,6 @@ const SAMPLES: Record<ThemeId, number> = {
   monet: require('../../../assets/themes/samples/monet.png'),
   vangogh: require('../../../assets/themes/samples/vangogh.png'),
   crayon: require('../../../assets/themes/samples/crayon.png'),
-};
-
-/** 시안 날짜 표기: "2026년 12월 02일" */
-export const dayText = (ms: number) => {
-  const d = new Date(ms);
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}년 ${two(d.getMonth() + 1)}월 ${two(d.getDate())}일`;
 };
 
 const SIZE = 50;
@@ -88,15 +82,15 @@ export function ThemeRow({
 }) {
   return (
     <View style={styles.row}>
-      <Dot kind="original" label="원본" on={value === null} onPress={() => onSelect(null)} />
-      {THEMES.map((t) => (
+      <Dot kind="original" label={t.theme.original} on={value === null} onPress={() => onSelect(null)} />
+      {THEMES.map((th) => (
         <Dot
-          key={t.id}
-          kind={t.id}
-          label={`${t.label} 테마`}
-          on={value === t.id}
-          busy={busy === t.id}
-          onPress={() => onSelect(value === t.id ? null : t.id)}
+          key={th.id}
+          kind={th.id}
+          label={t.theme.option(th.label)}
+          on={value === th.id}
+          busy={busy === th.id}
+          onPress={() => onSelect(value === th.id ? null : th.id)}
         />
       ))}
     </View>
@@ -122,20 +116,20 @@ export function ThemeInfo({
     return (
       <View style={[styles.info, styles.infoCenter]}>
         <Image source={FRAME} style={StyleSheet.absoluteFill} contentFit="fill" />
-        <Text style={styles.infoTitle}>촬영한 병의 원본입니다</Text>
-        <Text style={styles.need}>필요한 테마 크레딧 0개</Text>
+        <Text style={styles.infoTitle}>{t.theme.originalInfo}</Text>
+        <Text style={styles.need}>{t.theme.need(0)}</Text>
       </View>
     );
   }
-  const t = themeOf(theme);
+  const chosen = themeOf(theme);
   return (
     <View>
       <View style={[styles.info, styles.infoRow]}>
         <Image source={FRAME} style={StyleSheet.absoluteFill} contentFit="fill" />
-        <Image source={SAMPLES[theme]} style={styles.sample} contentFit="contain" accessibilityLabel={`${t.label} 견본`} />
+        <Image source={SAMPLES[theme]} style={styles.sample} contentFit="contain" accessibilityLabel={t.theme.sample(chosen.label)} />
         <View style={styles.infoText}>
-          <Text style={styles.infoTitle}>{t.label}</Text>
-          <Text style={styles.need}>필요한 테마 크레딧 {drawn ? 0 : 1}개</Text>
+          <Text style={styles.infoTitle}>{chosen.label}</Text>
+          <Text style={styles.need}>{t.theme.need(drawn ? 0 : 1)}</Text>
         </View>
         <Pressable
           onPress={onApply}
@@ -147,7 +141,7 @@ export function ThemeInfo({
           {painting ? (
             <ActivityIndicator color={paper.cream} size="small" />
           ) : (
-            <Text style={styles.applyLabel}>{drawn ? '구매 완료' : '적용하기'}</Text>
+            <Text style={styles.applyLabel}>{drawn ? t.theme.owned : t.theme.apply}</Text>
           )}
         </Pressable>
       </View>
@@ -161,7 +155,7 @@ export function RecordCard({
   name,
   onName,
   nameBusy,
-  namePlaceholder = '병 이름',
+  namePlaceholder = t.bottle.name,
   memo,
   onMemo,
   date,
@@ -195,7 +189,7 @@ export function RecordCard({
             placeholder={namePlaceholder}
             placeholderTextColor={paper.ink}
             style={styles.name}
-            accessibilityLabel="병 이름"
+            accessibilityLabel={t.bottle.name}
             // 긴 이름은 두 줄까지 보이고 카드가 그만큼 길어진다. 줄바꿈 키는 완료로.
             multiline
             scrollEnabled={false}
@@ -205,7 +199,7 @@ export function RecordCard({
           {nameBusy ? (
             <ActivityIndicator color={paper.ink} size="small" />
           ) : (
-            <Pressable onPress={() => nameInput.current?.focus()} accessibilityRole="button" accessibilityLabel="이름 고치기" hitSlop={10}>
+            <Pressable onPress={() => nameInput.current?.focus()} accessibilityRole="button" accessibilityLabel={t.bottle.editName} hitSlop={10}>
               <HandIcon name="pen" size={24} />
             </Pressable>
           )}
@@ -213,16 +207,16 @@ export function RecordCard({
         <TextInput
           value={memo}
           onChangeText={onMemo}
-          placeholder="기록을 남겨주세요"
+          placeholder={t.bottle.memoHint}
           placeholderTextColor={paper.ink}
           style={styles.memo}
           multiline
           textAlignVertical="top"
           scrollEnabled
-          accessibilityLabel="기록"
+          accessibilityLabel={t.bottle.memo}
           maxLength={500}
         />
-        <Text style={styles.date}>{dayText(date)}</Text>
+        <Text style={styles.date}>{t.date(new Date(date))}</Text>
       </View>
 
       <CategoryDial value={category} set={categorySet} onChange={onCategory} />
@@ -297,13 +291,13 @@ function CategoryDial({ value, set, onChange }: { value: CategoryId; set: boolea
                 list.current?.scrollTo({ x: i * STEP, animated: true });
               }}
               accessibilityRole="button"
-              accessibilityLabel={`주종 ${c.label}`}
+              accessibilityLabel={t.bottle.category(c.label)}
               accessibilityState={{ selected: on }}
               hitSlop={{ top: 8, bottom: 8 }}
               style={styles.plate}
             >
               <Image source={on ? PLATE_ON : PLATE} style={StyleSheet.absoluteFill} contentFit="fill" />
-              <Text style={styles.plateLabel}>{c.label}</Text>
+              <Text style={styles.plateLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{c.label}</Text>
             </Pressable>
           </Animated.View>
         );
@@ -336,10 +330,10 @@ export function SaveBar({
         accessibilityState={{ disabled: !!(saving || disabled) }}
         style={({ pressed }) => [styles.save, disabled && styles.saveOff, (pressed || saving) && styles.pressed]}
       >
-        {saving ? <ActivityIndicator color={paper.cream} /> : <Text style={styles.saveLabel}>저장</Text>}
+        {saving ? <ActivityIndicator color={paper.cream} /> : <Text style={styles.saveLabel}>{t.bottle.save}</Text>}
       </Pressable>
       <Pressable onPress={onDelete} accessibilityRole="button" hitSlop={8} style={styles.deleteHit}>
-        {({ pressed }) => <Text style={[styles.delete, pressed && styles.pressed]}>삭제하기</Text>}
+        {({ pressed }) => <Text style={[styles.delete, pressed && styles.pressed]}>{t.bottle.remove}</Text>}
       </Pressable>
     </View>
   );
@@ -405,7 +399,7 @@ const styles = StyleSheet.create({
 export function paintMessage(error: string | null | undefined, limitHit?: boolean): string | null {
   if (!error) return null;
   if (limitHit) return error;
-  return `그리지 못했어요. 잠시 뒤 다시 눌러 주세요.${__DEV__ ? `\n개발용 — ${error}` : ''}`;
+  return `${t.theme.failed}${__DEV__ ? `\n개발용 — ${error}` : ''}`;
 }
 
 /**

@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { t } from '@/i18n';
 import { HandIcon } from '@/components/HandIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -46,10 +47,10 @@ export default function Capture() {
       });
       return;
     }
-    Alert.alert('카메라 권한이 꺼져 있어요', '설정에서 카메라를 켜면 술병을 찍을 수 있어요.', [
-      { text: '취소', style: 'cancel', onPress: () => router.back() },
+    Alert.alert(t.camera.offTitle, t.camera.offBody, [
+      { text: t.cancel, style: 'cancel', onPress: () => router.back() },
       {
-        text: '설정 열기',
+        text: t.openSettings,
         onPress: () => {
           router.back();
           Linking.openSettings();
@@ -73,7 +74,7 @@ export default function Capture() {
     <Pressable
       onPress={() => router.back()}
       accessibilityRole="button"
-      accessibilityLabel="닫기"
+      accessibilityLabel={t.close}
       hitSlop={12}
       style={[styles.close, { top: insets.top + 18 }]}
     >
@@ -97,20 +98,20 @@ export default function Capture() {
       {lifting ? (
         <View style={[StyleSheet.absoluteFill, styles.center, styles.dim]}>
           <ActivityIndicator size="large" color={paper.cream} />
-          <Text style={styles.working}>병만 떼어 내는 중…</Text>
+          <Text style={styles.working}>{t.camera.lifting}</Text>
         </View>
       ) : (
         <>
           {close}
           <View style={[styles.guide, { top: insets.top + 40 }]} pointerEvents="none">
-            <Text style={styles.guideText}>라벨이 보이게 한 병만 촬영해 주세요</Text>
+            <Text style={styles.guideText}>{t.camera.guide}</Text>
           </View>
 
           <View style={[styles.controls, { bottom: insets.bottom + 24 }]}>
             <Pressable
               onPress={pick}
               accessibilityRole="button"
-              accessibilityLabel="앨범에서 고르기"
+              accessibilityLabel={t.camera.album}
               hitSlop={8}
               style={({ pressed }) => [styles.album, pressed && styles.pressed]}
             >
@@ -119,7 +120,7 @@ export default function Capture() {
             <Pressable
               onPress={shoot}
               accessibilityRole="button"
-              accessibilityLabel="병 찍기"
+              accessibilityLabel={t.camera.shoot}
               style={({ pressed }) => [styles.shutter, pressed && styles.pressed]}
             >
               <Image source={SHUTTER} style={styles.shutter} contentFit="contain" />

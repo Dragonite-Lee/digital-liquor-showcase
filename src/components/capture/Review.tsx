@@ -4,20 +4,21 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
 import { paintMessage, RecordCard, SaveBar, ThemeInfo, ThemeRow, useKeyboardLift } from '@/components/bottle/archive';
 import { PaperScreen, SmallText } from '@/components/bottle/parts';
 import { CreditSheet } from '@/components/themes/CreditSheet';
 import { illustrateEnabled } from '@/lib/illustrate';
-import { themeOf, withRo } from '@/lib/themes';
+import { themeOf } from '@/lib/themes';
 import type { Capture, Cut, GuessState } from '@/lib/useCapture';
 import { useCellar } from '@/store';
 import { font, paper } from '@/theme';
 
 const HINT: Record<GuessState, string> = {
-  reading: '라벨을 읽고 있어요',
+  reading: t.bottle.reading,
   found: '',
-  missed: '라벨을 읽지 못했어요. 이름을 적어 주세요',
-  off: '이름과 주종을 적어 주세요',
+  missed: t.bottle.missed,
+  off: t.bottle.typeIt,
 };
 
 /** 찍은 병을 확인하고 테마·이름·주종·기록을 정해 담는 단계 (병 상세와 같은 "술병 진열하기" 화면) */
@@ -41,7 +42,7 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
   const painting = capture.paint === 'painting';
 
   return (
-    <PaperScreen title="술병 진열하기" onClose={() => router.back()} credits={credits} onCredits={() => setSheet(true)}>
+    <PaperScreen title={t.bottle.screen} onClose={() => router.back()} credits={credits} onCredits={() => setSheet(true)}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.stage}>
@@ -50,19 +51,19 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
               style={[styles.bottle, plain && styles.plain]}
               contentFit={plain ? 'cover' : 'contain'}
               transition={400}
-              accessibilityLabel={capture.art && capture.theme ? `${withRo(themeOf(capture.theme).label)} 그린 병` : '방금 찍은 병'}
+              accessibilityLabel={capture.art && capture.theme ? t.bottle.paintedAlt(themeOf(capture.theme).label) : t.bottle.shotAlt}
             />
             {painting && capture.theme && (
               <View style={styles.painting}>
                 <ActivityIndicator color={paper.cream} size="small" />
-                <Text style={styles.paintingText}>{withRo(themeOf(capture.theme).label)} 그리는 중…</Text>
+                <Text style={styles.paintingText}>{t.bottle.painting(themeOf(capture.theme).label)}</Text>
               </View>
             )}
           </View>
 
           <View style={styles.body}>
             {!cut.lifted && (
-              <SmallText tone="soft">병만 떼어 내지 못해 사진 그대로 담아요. 병을 화면 가운데에 두고 다시 찍으면 잘 돼요.</SmallText>
+              <SmallText tone="soft">{t.bottle.notLifted}</SmallText>
             )}
             {__DEV__ && cut.liftError && <SmallText tone="accent">개발용 — 원인: {cut.liftError}</SmallText>}
 
@@ -84,7 +85,7 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
                 name={draft.name}
                 onName={capture.setName}
                 nameBusy={reading}
-                namePlaceholder={reading ? '라벨을 읽는 중…' : '병 이름'}
+                namePlaceholder={reading ? t.bottle.readingName : t.bottle.name}
                 memo={draft.memo}
                 onMemo={capture.setMemo}
                 date={Date.now()}
@@ -96,7 +97,7 @@ export function Review({ capture, cut, onSaved }: { capture: Capture; cut: Cut; 
               {__DEV__ && capture.guessError && <SmallText tone="accent">개발용 — 라벨: {capture.guessError}</SmallText>}
             </View>
 
-            {capture.saveError && <SmallText tone="accent">병을 저장하지 못했어요. 저장 공간을 확인하고 다시 눌러 주세요.</SmallText>}
+            {capture.saveError && <SmallText tone="accent">{t.bottle.saveError}</SmallText>}
           </View>
         </ScrollView>
         <SaveBar

@@ -3,6 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 import { isAvailable, liftSubject } from 'subject-lift';
 
+import { t } from '@/i18n';
 import { useCellar } from '@/store';
 
 import { NoCreditsError } from './credits';
@@ -23,7 +24,7 @@ export type Art = { uri: string; stickerUri?: string; width: number; height: num
 /** 서버 안전장치(하루 퓨즈)에 닿았다. 정상 사용이면 닿지 않는다 */
 export class DailyLimitError extends Error {
   constructor(public limit: number) {
-    super('오늘은 더 그릴 수 없어요. 내일 다시 그려 주세요.');
+    super(t.theme.dailyLimit);
   }
 }
 

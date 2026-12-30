@@ -29,6 +29,8 @@ export default function RootLayout() {
     NanumPenScript_400Regular,
     // 그리운X국한박 송글손글 감성 흘림체 — 라이선스 https://www.griun.co.kr/license (폰트 파일 수정 금지)
     SongleSongeul: require('../../assets/fonts/SongleSongeulHeullim.ttf'),
+    // 일본어 손글씨 (SIL OFL 1.1, scripts/build-ja-font.py)
+    KleeOneJa: require('../../assets/fonts/KleeOne-ja.ttf'),
     NotoSansKR: require('../../assets/fonts/NotoSansKR-Regular.ttf'),
     NotoSansKRMedium: require('../../assets/fonts/NotoSansKR-Medium.ttf'),
     NotoSansKRSemiBold: require('../../assets/fonts/NotoSansKR-SemiBold.ttf'),

@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
+import { t } from '@/i18n';
 import { HandIcon } from '@/components/HandIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -67,13 +68,13 @@ export default function Cabinet() {
           <Pressable
             onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="홈으로 돌아가기"
+            accessibilityLabel={t.cabinet.home}
             hitSlop={12}
             style={styles.back}
           >
             <HandIcon name="back" size={23} />
           </Pressable>
-          <Text style={styles.title}>진열장</Text>
+          <Text style={styles.title}>{t.cabinet.title}</Text>
           <View style={styles.back} />
         </View>
         <FilterChips />
@@ -99,17 +100,17 @@ export default function Cabinet() {
           <Animated.View style={[styles.reset, { bottom: insets.bottom + (moving ? 84 : space.m) }, view.resetStyle]}>
             <Pressable onPress={view.zoomOut} accessibilityRole="button" style={styles.resetHit}>
               <Ionicons name="contract-outline" size={16} color={paper.bg} />
-              <Text style={styles.resetLabel}>전체 보기</Text>
+              <Text style={styles.resetLabel}>{t.cabinet.reset}</Text>
             </Pressable>
           </Animated.View>
 
           {moving && (
             <View style={[styles.moveBar, { bottom: insets.bottom + space.m }]}>
               <Text style={styles.moveText} numberOfLines={2}>
-                옮길 자리를 누르세요. 다른 병을 누르면 자리를 바꿔요.
+                {t.cabinet.move}
               </Text>
               <Pressable onPress={() => setMovingId(null)} accessibilityRole="button" hitSlop={10}>
-                <Text style={styles.moveCancel}>그만두기</Text>
+                <Text style={styles.moveCancel}>{t.cabinet.moveCancel}</Text>
               </Pressable>
             </View>
           )}

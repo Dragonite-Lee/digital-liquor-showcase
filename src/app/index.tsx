@@ -6,6 +6,7 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
 import { FilterChips } from '@/components/FilterChips';
 import { FloatingField } from '@/components/FloatingField';
 import { sampleBottles } from '@/lib/samples';
@@ -18,9 +19,6 @@ const CABINET = require('../../assets/ui/cabinet.png');
 /** 마이페이지 아이콘 (글자 없음) */
 const MYPAGE = require('../../assets/ui/icon-mypage.png');
 
-/** 앱 이름 (홈 제목) */
-export const APP_TITLE = '호가술병';
-
 const openBottle = (id: string) => router.push({ pathname: '/bottle/[id]', params: { id } });
 
 export default function Home() {
@@ -32,9 +30,9 @@ export default function Home() {
   const openCamera = async () => {
     if (camera?.granted) return router.push('/capture');
     if (camera && !camera.canAskAgain) {
-      Alert.alert('카메라 권한이 꺼져 있어요', '설정에서 카메라를 켜면 술병을 찍을 수 있어요.', [
-        { text: '취소', style: 'cancel' },
-        { text: '설정 열기', onPress: () => Linking.openSettings() },
+      Alert.alert(t.camera.offTitle, t.camera.offBody, [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.openSettings, onPress: () => Linking.openSettings() },
       ]);
       return;
     }
@@ -77,7 +75,7 @@ export default function Home() {
       <View style={{ paddingTop: insets.top + space.s }} pointerEvents="box-none">
         <View style={styles.head}>
           <Text style={styles.title} accessibilityRole="header">
-            {APP_TITLE}
+            {t.appName}
           </Text>
         </View>
         <FilterChips />
@@ -85,7 +83,7 @@ export default function Home() {
 
       {bottles.length === 0 && (
         <View style={styles.empty} pointerEvents="box-none">
-          <Text style={styles.emptyBody}>아직 비어있어요{'\n'}기록하고 싶었던 술병을 찍어보세요</Text>
+          <Text style={styles.emptyBody}>{t.home.empty}</Text>
           {__DEV__ && (
             <Pressable onPress={() => addMany(sampleBottles())} accessibilityRole="button" style={styles.dev}>
               <Text style={styles.devLabel}>개발용: 샘플 병 18개 채우기</Text>
@@ -114,7 +112,7 @@ export default function Home() {
           accessibilityLiveRegion="polite"
         >
           <Text style={styles.toastText} numberOfLines={1}>
-            {added.name ? `${added.name}, 진열장에 담았어요` : '진열장에 담았어요'}
+            {t.home.added(added.name)}
           </Text>
         </Animated.View>
       )}
@@ -123,7 +121,7 @@ export default function Home() {
         <Pressable
           onPress={() => router.push('/cabinet')}
           accessibilityRole="button"
-          accessibilityLabel="진열장 열기"
+          accessibilityLabel={t.home.openCabinet}
           style={({ pressed }) => [styles.side, pressed && styles.pressed]}
         >
           <Image source={CABINET} style={styles.cabinetIcon} contentFit="contain" />
@@ -132,7 +130,7 @@ export default function Home() {
         <Pressable
           onPress={openCamera}
           accessibilityRole="button"
-          accessibilityLabel="술병 찍기"
+          accessibilityLabel={t.home.shoot}
           style={({ pressed }) => [styles.shutter, pressed && styles.pressed]}
         >
           <Image source={CAMERA} style={styles.shutterArt} contentFit="contain" />
@@ -141,7 +139,7 @@ export default function Home() {
         <Pressable
           onPress={() => router.push('/login')}
           accessibilityRole="button"
-          accessibilityLabel="마이페이지"
+          accessibilityLabel={t.account.title}
           style={({ pressed }) => [styles.side, pressed && styles.pressed]}
         >
           <Image source={MYPAGE} style={styles.mypageIcon} contentFit="contain" />

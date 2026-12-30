@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Image } from 'expo-image';
 
+import { t } from '@/i18n';
 import { paintMessage, RecordCard, SaveBar, ThemeInfo, ThemeRow, useKeyboardLift } from '@/components/bottle/archive';
 import { PaperScreen } from '@/components/bottle/parts';
 import { CreditSheet } from '@/components/themes/CreditSheet';
 import { DailyLimitError, illustrateBottle, illustrateEnabled } from '@/lib/illustrate';
 import { imageUri, keepImage } from '@/lib/images';
 import { NoCreditsError } from '@/lib/credits';
-import { themeOf, type ThemeId, withRo } from '@/lib/themes';
+import { themeOf, type ThemeId } from '@/lib/themes';
 import { useCellar } from '@/store';
 import { font, paper } from '@/theme';
 
@@ -37,9 +38,9 @@ export default function BottleDetail() {
 
   if (!bottle) {
     return (
-      <PaperScreen title="술병 진열하기" onClose={() => router.back()}>
+      <PaperScreen title={t.bottle.screen} onClose={() => router.back()}>
         <View style={styles.gone}>
-          <Text style={styles.goneText}>진열장에서 뺀 병이에요.</Text>
+          <Text style={styles.goneText}>{t.bottle.gone}</Text>
         </View>
       </PaperScreen>
     );
@@ -104,14 +105,14 @@ export default function BottleDetail() {
       remove(bottle.id);
     };
     if (Platform.OS === 'web') return go();
-    Alert.alert('진열장에서 뺄까요?', '사진과 기록이 함께 지워져요.', [
-      { text: '그대로 두기', style: 'cancel' },
-      { text: '삭제하기', style: 'destructive', onPress: go },
+    Alert.alert(t.bottle.removeTitle, t.bottle.removeBody, [
+      { text: t.bottle.keep, style: 'cancel' },
+      { text: t.bottle.remove, style: 'destructive', onPress: go },
     ]);
   };
 
   return (
-    <PaperScreen title="술병 진열하기" onClose={() => router.back()} credits={credits} onCredits={() => setSheet(true)}>
+    <PaperScreen title={t.bottle.screen} onClose={() => router.back()} credits={credits} onCredits={() => setSheet(true)}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.stage}>
@@ -121,12 +122,12 @@ export default function BottleDetail() {
               contentFit="contain"
               contentPosition="bottom"
               transition={300}
-              accessibilityLabel={form.name || '이름 없는 병'}
+              accessibilityLabel={form.name || t.unnamed}
             />
             {painting && (
               <View style={styles.painting}>
                 <ActivityIndicator color={paper.cream} size="small" />
-                <Text style={styles.paintingText}>{withRo(themeOf(painting).label)} 그리는 중…</Text>
+                <Text style={styles.paintingText}>{t.bottle.painting(themeOf(painting).label)}</Text>
               </View>
             )}
           </View>

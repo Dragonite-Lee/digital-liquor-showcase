@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "호가술병",
+    "NSCameraUsageDescription": "술병을 촬영해 진열장에 담으려면 카메라가 필요해요.",
+    "NSPhotoLibraryUsageDescription": "앨범에 있는 술병 사진을 진열장에 담을 수 있어요."
+  },
+  "android": { "app_name": "호가술병" }
+}

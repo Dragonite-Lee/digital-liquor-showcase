@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import type { StyleProp, ImageStyle } from 'react-native';
 
+import { t } from '@/i18n';
 import { imageUri } from '@/lib/images';
 import type { Bottle } from '@/store';
 
@@ -21,7 +22,7 @@ export function BottleImage({ bottle, style, sticker }: Props) {
       contentFit="contain"
       contentPosition="bottom"
       transition={150}
-      accessibilityLabel={bottle.name || '이름 없는 병'}
+      accessibilityLabel={bottle.name || t.unnamed}
     />
   );
 }

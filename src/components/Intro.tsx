@@ -12,12 +12,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
 import { font, paper } from '@/theme';
 
 const PAPER = require('../../assets/ui/paper.png');
 const ART = require('../../assets/ui/credit-art.png');
 
-export const INTRO_LINES = ['호랑이는 죽어서', '가죽을 남기고', '술은 죽어서', '병을 남긴다'];
+const INTRO_LINES = t.intro;
 
 const STROKE = 620; // 한 줄을 쓰는 시간(ms)
 const PAUSE = 140; // 줄 사이 붓을 떼는 시간
@@ -95,7 +96,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
         style={StyleSheet.absoluteFill}
         onPress={leave}
         accessibilityRole="button"
-        accessibilityLabel={`${INTRO_LINES.join(' ')}. 눌러서 시작하기`}
+        accessibilityLabel={`${INTRO_LINES.join(' ')} — ${t.introSkip}`}
       >
         <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
         {/* 피그마: 문구 y 170(상태바 62 아래 108), 4줄 256, 그 아래 병 그림 약 270 */}

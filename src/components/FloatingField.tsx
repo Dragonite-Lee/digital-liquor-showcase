@@ -11,6 +11,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
+import { t } from '@/i18n';
 import { clink } from '@/lib/clink';
 import { seeded } from '@/lib/seeded';
 
@@ -138,7 +139,7 @@ const Drifter = memo(function Drifter({ body, index, pose, fresh, onOpen }: Drif
       <Pressable
         onPress={() => onOpen(id)}
         accessibilityRole="button"
-        accessibilityLabel={`${body.bottle.name || '이름 없는 병'} 자세히 보기`}
+        accessibilityLabel={t.home.detail(body.bottle.name || t.unnamed)}
         style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { opacity: 0.7 }]}
       >
         <BottleImage bottle={body.bottle} style={StyleSheet.absoluteFill} sticker />

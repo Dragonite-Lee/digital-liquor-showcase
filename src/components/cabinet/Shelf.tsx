@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { BottleImage } from '@/components/BottleImage';
 import type { Bottle } from '@/store';
 
@@ -23,8 +24,8 @@ function Standing({ bottle }: { bottle: Bottle }) {
         onLongPress={canMove ? () => pick(bottle.id) : undefined}
         delayLongPress={320}
         accessibilityRole="button"
-        accessibilityLabel={`${bottle.name || '이름 없는 병'} 자세히 보기`}
-        accessibilityHint={canMove ? '길게 누르면 자리를 옮길 수 있어요' : undefined}
+        accessibilityLabel={t.home.detail(bottle.name || t.unnamed)}
+        accessibilityHint={canMove ? t.cabinet.moveHint : undefined}
         style={({ pressed }) => [styles.bottleHit, held && styles.bottleHeld, pressed && { opacity: 0.75 }]}
       >
         <BottleImage bottle={bottle} style={styles.bottle} />
@@ -44,7 +45,7 @@ function Slot({ cell }: { cell: Cell }) {
         <Pressable
           onPress={() => place(cell.slot)}
           accessibilityRole="button"
-          accessibilityLabel={cell.bottle ? `${cell.bottle.name || '이름 없는 병'}와 자리 바꾸기` : '이 빈자리에 놓기'}
+          accessibilityLabel={cell.bottle ? t.cabinet.swap(cell.bottle.name || t.unnamed) : t.cabinet.put}
           style={styles.drop}
         >
           {!cell.bottle && <View style={styles.dropMark} />}
