@@ -83,7 +83,7 @@ Apple Developer 쪽 Sign in with Apple 권한은 Xcode 자동 서명이 App ID�
 |---|---|
 | `shelf.png` + `src/components/cabinet/shelf.json` | `python3 scripts/make-shelf.py [가로 배율] [원목 띠 배율]` — 진열장을 넓히고 칸 좌표를 함께 저장 |
 | `splash.png`, `paper.png`, `camera.png`, `cabinet.png`, 앱 아이콘(`assets/icon.png`, Android 적응형) | `python3 scripts/make-ui-assets.py` |
-| `assets/themes/<테마>.jpg` (테마 미리보기) | `python3 scripts/make-theme-assets.py` — 라벨 글자·문장을 뭉갬 |
+| `assets/themes/<테마>.jpg` (테마 미리보기) | `python3 scripts/make-theme-assets.py` — 라벨 글자·문장을 뭉갬. 지금 파일은 그 위에 가상 상표(QUINTA DA LUA)를 입힌 것이라 다시 돌리면 상표가 사라진다 |
 
 스플래시 문구는 `src/components/Intro.tsx`의 `INTRO_LINES`, 손글씨 글꼴은 `assets/fonts/SongleSongeulHeullim.ttf`(그리운X국한박 송글손글 감성 흘림체, 파일 수정 금지)다.
 
