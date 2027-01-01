@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Intro } from '@/components/Intro';
 import { refreshCredits } from '@/lib/credits';
+import { startAdMeasurement } from '@/lib/meta';
 import { startSync } from '@/lib/sync';
 import { accessToken } from '@/lib/supabase';
 import { useCellar } from '@/store';
@@ -56,6 +57,8 @@ export default function RootLayout() {
     introPlayed = true;
     setIntro(false);
     if (!useCellar.getState().onboarded) router.push('/login?welcome=1');
+    // 추적 권한 창이 인트로나 화면 전환과 겹치지 않게 인트로가 끝난 뒤에 묻는다
+    setTimeout(startAdMeasurement, 800);
   };
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: paper.bg }} />;

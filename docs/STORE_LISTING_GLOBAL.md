@@ -148,4 +148,7 @@ AppleまたはGoogleでログインすると、機種変更後もそのまま続
 [1.1.0] Adds English and Japanese. The app name shown on the home screen follows the device language:
 Korean 호가술병, English Rest in Bottle, Japanese 一期一瓶. It is the same app with the same features.
 The app is a personal bottle journal. It does not sell, deliver or advertise alcohol. Age rating is 18+.
+App Tracking Transparency: the system prompt appears about one second after the opening animation ends on first launch.
+The Meta SDK starts only after the user answers, and is used only to measure our own app install ads. There are no ads in the app.
+If the prompt does not appear, check Settings > Privacy & Security > Tracking > Allow Apps to Request to Track, then reinstall.
 ```

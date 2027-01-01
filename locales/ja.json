@@ -2,7 +2,8 @@
   "ios": {
     "CFBundleDisplayName": "一期一瓶",
     "NSCameraUsageDescription": "ボトルを撮影して棚に飾るためにカメラを使用します。",
-    "NSPhotoLibraryUsageDescription": "アルバムにあるボトルの写真を棚に飾るために使用します。"
+    "NSPhotoLibraryUsageDescription": "アルバムにあるボトルの写真を棚に飾るために使用します。",
+    "NSUserTrackingUsageDescription": "どの広告からアプリがインストールされたかを確認するために使用します。許可しなくても、アプリは同じように使えます。"
   },
   "android": { "app_name": "一期一瓶" }
 }

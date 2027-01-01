@@ -2,7 +2,8 @@
   "ios": {
     "CFBundleDisplayName": "Rest in Bottle",
     "NSCameraUsageDescription": "The camera is used to photograph bottles for your cabinet.",
-    "NSPhotoLibraryUsageDescription": "Your photos are used to add bottles from your album to your cabinet."
+    "NSPhotoLibraryUsageDescription": "Your photos are used to add bottles from your album to your cabinet.",
+    "NSUserTrackingUsageDescription": "Allow this so we can see which ads led people to the app. The app works the same if you decline."
   },
   "android": { "app_name": "Rest in Bottle" }
 }

@@ -23,8 +23,34 @@
         "CFBundleAllowMixedLocalizations": true,
         "CFBundleDisplayName": "Rest in Bottle"
       },
-      "buildNumber": "6",
-      "appleTeamId": "F25F4Y8FR3"
+      "buildNumber": "7",
+      "appleTeamId": "F25F4Y8FR3",
+      "privacyManifests": {
+        "NSPrivacyTracking": true,
+        "NSPrivacyTrackingDomains": [
+          "ep1.facebook.com"
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeDeviceID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising",
+              "NSPrivacyCollectedDataTypePurposeAnalytics"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeProductInteraction",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising",
+              "NSPrivacyCollectedDataTypePurposeAnalytics"
+            ]
+          }
+        ]
+      }
     },
     "android": {
       "package": "kr.dragonite.suljang",
@@ -82,6 +108,23 @@
             "en",
             "ja"
           ]
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "Allow this so we can see which ads led people to the app. The app works the same if you decline."
+        }
+      ],
+      [
+        "react-native-fbsdk-next",
+        {
+          "appID": "1845300686525078",
+          "displayName": "hagabottle",
+          "scheme": "fb1845300686525078",
+          "isAutoInitEnabled": false,
+          "autoLogAppEventsEnabled": true,
+          "advertiserIDCollectionEnabled": true
         }
       ]
     ],

@@ -1,0 +1,25 @@
+diff --git a/node_modules/react-native-fbsdk-next/ios/ExpoAdapterFBSDKNext/FacebookAppDelegate.swift b/node_modules/react-native-fbsdk-next/ios/ExpoAdapterFBSDKNext/FacebookAppDelegate.swift
+index 17f4c2e..79f70eb 100644
+--- a/node_modules/react-native-fbsdk-next/ios/ExpoAdapterFBSDKNext/FacebookAppDelegate.swift
++++ b/node_modules/react-native-fbsdk-next/ios/ExpoAdapterFBSDKNext/FacebookAppDelegate.swift
+@@ -2,7 +2,12 @@ import ExpoModulesCore
+ import FBSDKCoreKit
+ 
+ public class FacebookAppDelegate: ExpoAppDelegateSubscriber {
++  // FacebookAutoInitEnabled = false: the app calls Settings.initializeSDK() itself, after asking for consent.
++  // Touching ApplicationDelegate.shared before that would start the SDK or hit its unconfigured checks.
++  private let autoInit = Bundle.main.object(forInfoDictionaryKey: "FacebookAutoInitEnabled") as? Bool ?? true
++
+   public func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
++    guard autoInit else { return true }
+     ApplicationDelegate.shared.application(
+       application,
+       didFinishLaunchingWithOptions: launchOptions
+@@ -11,6 +16,7 @@ public class FacebookAppDelegate: ExpoAppDelegateSubscriber {
+   }
+ 
+   public func application(_ application: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey : Any] = [:]) -> Bool {
++    guard autoInit else { return false }
+     return ApplicationDelegate.shared.application(
+       application,
+       open: url,
