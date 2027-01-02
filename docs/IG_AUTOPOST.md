@@ -23,7 +23,7 @@ node scripts/ig-setup.mjs      # 토큰 2개를 붙여 넣는다 (화면에 안 
 pg_cron은 매시 정각에 부르기만 하고, 한국 시각으로 할 때인지는 함수(`isDue`)가 정한다.
 
 - `ig-publish` 평일(월~금) 20시: 승인된 글 중 가장 오래된 것 1개 게시. 없으면 알리고 쉰다.
-- `ig-daily` 매일 12시: 만드는 글이 없고 대기 글이 2개보다 적으면 새 술 추천. 게시일 전날·당일에 승인된 글이 없으면 재촉.
+- `ig-daily` 평일 12시 (주말에는 알림 없음): 만드는 글이 없고 대기 글이 2개보다 적으면 새 술 추천. 게시일 전날·당일에 승인된 글이 없으면 재촉.
 
 멈추기: SQL 편집기에서 `select cron.unschedule('ig-publish'); select cron.unschedule('ig-daily');`
 

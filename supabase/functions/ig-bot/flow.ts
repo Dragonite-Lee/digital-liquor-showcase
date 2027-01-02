@@ -44,7 +44,7 @@ export function isPostDay(now: Date, days = 0): boolean {
 /** 예약 작업은 매시 정각에 부르고, 실제로 할지는 한국 시각으로 여기서 정한다 (DB 시간대 설정에 기대지 않는다) */
 export function isDue(action: 'publish' | 'daily', now: Date): boolean {
   const hour = new Date(now.getTime() + 9 * 3600_000).getUTCHours();
-  return action === 'publish' ? hour === 20 && isPostDay(now) : hour === 12;
+  return isPostDay(now) && hour === (action === 'publish' ? 20 : 12);
 }
 
 export function makeFlow(d: Deps) {
@@ -397,7 +397,7 @@ export function makeFlow(d: Deps) {
       if (p) await publish(chat_id, p.id, ['approved']);
       else await d.say(chat_id, '승인된 글이 없어서 오늘은 쉬어 갈게요. /new 로 새로 만들 수 있어요.');
     },
-    /** 매일 12시: 멈춘 게시 알림, 재고가 없으면 재촉, 만드는 글이 없으면 새 술 추천 */
+    /** 평일 12시 (주말에는 알림을 보내지 않는다): 멈춘 게시 알림, 재고가 없으면 재촉, 만드는 글이 없으면 새 술 추천 */
     async daily(now = new Date()) {
       const { chat_id, her_id, his_id } = await store.settings();
       if (chat_id === null || !her_id || !his_id) return;
